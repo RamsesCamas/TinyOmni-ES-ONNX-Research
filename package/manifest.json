@@ -1,0 +1,112 @@
+{
+ "package": "RamsesCamas/TinyOmni-ES-0.8B-ONNX",
+ "version": "1.0.0",
+ "onnxruntime": "1.32.0",
+ "default_variant": "q8",
+ "url_template": "https://huggingface.co/RamsesCamas/TinyOmni-ES-0.8B-ONNX/resolve/{revision}/{path}",
+ "layout": "Cada archivo se guarda en <dir_modelos>/<path>; cada .onnx necesita su .onnx_data al lado.",
+ "shared": [
+  {
+   "path": "prompts.json",
+   "size": 38873,
+   "sha256": "ababb76f59dadd00dd8e466849812c765957859bd5760fbb6ea82faa4d2892ff"
+  },
+  {
+   "path": "tokenizer.json",
+   "size": 19989343,
+   "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+  }
+ ],
+ "variants": {
+  "q8": {
+   "files": [
+    {
+     "path": "onnx/q8/audio_encoder.onnx",
+     "size": 655942,
+     "sha256": "294c72e23503867699853645e15fa33fe308a5fa5312cc976cccc82951062da0"
+    },
+    {
+     "path": "onnx/q8/audio_encoder.onnx_data",
+     "size": 126491584,
+     "sha256": "2e4d6fd397f986bc0431551386f61296664600a771b4376fac0f4cede3da3383"
+    },
+    {
+     "path": "onnx/q8/decoder.onnx",
+     "size": 877640,
+     "sha256": "14ca8c8c48c847fd2a36397f8011fa1f1a9aaac9c0dd3e76fce714a555f95104"
+    },
+    {
+     "path": "onnx/q8/decoder.onnx_data",
+     "size": 873111552,
+     "sha256": "cac05710491a2711bd6dbf9892f25e773bf2cf508a752feefe7b2cb4e8694b43"
+    },
+    {
+     "path": "onnx/q8/embed_tokens.onnx",
+     "size": 848,
+     "sha256": "33ab7e101b39950de34fe97c376ed52b2de080793507c5f9c2fcd8631b1348b6"
+    },
+    {
+     "path": "onnx/q8/embed_tokens.onnx_data",
+     "size": 162897920,
+     "sha256": "9210b1d26eb14136d3522584d17da14cc5f4b82b6f5607e6d80d59424a8cbe99"
+    },
+    {
+     "path": "onnx/q8/image_encoder.onnx",
+     "size": 186905,
+     "sha256": "2760b83f1c6d1b435256ac89e9e12965ec01ea0a60f7046799c8f01b9502d1ab"
+    },
+    {
+     "path": "onnx/q8/image_encoder.onnx_data",
+     "size": 204798464,
+     "sha256": "83a2b4babd9a146dd28cb925609413422f0ba0f47474c3e4704620f1190fbd25"
+    }
+   ],
+   "total_bytes": 1389049071
+  },
+  "q4": {
+   "files": [
+    {
+     "path": "onnx/q4/audio_encoder.onnx",
+     "size": 655942,
+     "sha256": "294c72e23503867699853645e15fa33fe308a5fa5312cc976cccc82951062da0"
+    },
+    {
+     "path": "onnx/q4/audio_encoder.onnx_data",
+     "size": 126491584,
+     "sha256": "2e4d6fd397f986bc0431551386f61296664600a771b4376fac0f4cede3da3383"
+    },
+    {
+     "path": "onnx/q4/decoder.onnx",
+     "size": 868197,
+     "sha256": "eab925fdfd09115eab15823c0f355e526fa1e0ea9683c87ba98c5fea5d82fd2d"
+    },
+    {
+     "path": "onnx/q4/decoder.onnx_data",
+     "size": 485425152,
+     "sha256": "c35807f0cbfaf027fd5be7c156690eccb2ef686e1a1aa1c8800e0c6feb271911"
+    },
+    {
+     "path": "onnx/q4/embed_tokens.onnx",
+     "size": 848,
+     "sha256": "33ab7e101b39950de34fe97c376ed52b2de080793507c5f9c2fcd8631b1348b6"
+    },
+    {
+     "path": "onnx/q4/embed_tokens.onnx_data",
+     "size": 162897920,
+     "sha256": "9210b1d26eb14136d3522584d17da14cc5f4b82b6f5607e6d80d59424a8cbe99"
+    },
+    {
+     "path": "onnx/q4/image_encoder.onnx",
+     "size": 183522,
+     "sha256": "a3a0932b42872c77dcbe1c6580a2c10136a1030aff256d942ea7cd6c269b8640"
+    },
+    {
+     "path": "onnx/q4/image_encoder.onnx_data",
+     "size": 64866304,
+     "sha256": "7d3365eadf3db52cdd6b1b928ad2d083b028df80f2f429d9ae547b1078431f16"
+    }
+   ],
+   "total_bytes": 861417685
+  }
+ }
+}

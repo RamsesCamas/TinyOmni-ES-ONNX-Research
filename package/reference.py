@@ -8,10 +8,11 @@ Uso:
   python reference.py --check golden/                 # paridad contra los casos dorados (código de salida 0 = OK)
   python reference.py --describe foto.png              # modo Describir (requiere Pillow solo para leer la imagen)
   python reference.py --ask foto.png pregunta.wav      # modo Preguntar (WAV PCM de 16 bits, mono, 16 kHz)
-  Opciones: --models DIR (por defecto, la carpeta de este archivo), --threads N, --max-new-tokens N
+  Opciones: --variant q8|q4 (por defecto q8), --models DIR (por defecto, la carpeta de este archivo),
+            --threads N, --max-new-tokens N
 
-Archivos que lee (todos en --models): onnx/{image_encoder,audio_encoder,embed_tokens,decoder}.onnx(+_data),
-prompts.json y tokenizer.json.
+Archivos que lee (todos en --models): onnx/<variante>/{image_encoder,audio_encoder,embed_tokens,decoder}.onnx
+(+ .onnx_data), prompts.json y tokenizer.json. Las dos variantes tienen las mismas entradas y salidas.
 """
 import argparse
 import json
@@ -102,8 +103,9 @@ class Utf8Stream:
 # Motor
 # ----------------------------------------------------------------------------------------------------------
 class TinyOmni:
-    def __init__(self, models_dir=HERE, threads=4):
+    def __init__(self, models_dir=HERE, threads=4, variant="q8"):
         self.dir = models_dir
+        self.variant = variant
         with open(os.path.join(models_dir, "prompts.json"), encoding="utf-8") as f:
             self.prompts = json.load(f)
         self.detok = Detokenizer(os.path.join(models_dir, "tokenizer.json"))
@@ -114,7 +116,7 @@ class TinyOmni:
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         so.log_severity_level = 3
         t0 = time.perf_counter()
-        load = lambda n: ort.InferenceSession(os.path.join(models_dir, "onnx", n + ".onnx"), so,  # noqa: E731
+        load = lambda n: ort.InferenceSession(os.path.join(models_dir, "onnx", variant, n + ".onnx"), so,  # noqa: E731
                                               providers=["CPUExecutionProvider"])
         self.s_image = load("image_encoder")
         self.s_audio = load("audio_encoder")
@@ -259,15 +261,18 @@ def load_wav_16k(path, n_samples=480000):
 # Paridad contra golden/
 # ----------------------------------------------------------------------------------------------------------
 def check(engine, golden_dir):
-    with open(os.path.join(golden_dir, "tolerances.json"), encoding="utf-8") as f:
+    """golden/cases.json + golden/inputs/<id>/ (entradas compartidas) + golden/<variante>/<id>/ (salidas esperadas)."""
+    vdir = os.path.join(golden_dir, engine.variant)
+    with open(os.path.join(vdir, "tolerances.json"), encoding="utf-8") as f:
         tol = json.load(f)
     with open(os.path.join(golden_dir, "cases.json"), encoding="utf-8") as f:
         cases = json.load(f)
     n_ok, rows = 0, []
     for c in cases:
-        d = os.path.join(golden_dir, c["id"])
-        img = np.load(os.path.join(d, "image_u8.npy"))
-        pcm = np.load(os.path.join(d, "pcm.npy")) if c["mode"] == "preguntar" else None
+        ind = os.path.join(golden_dir, "inputs", c["id"])
+        d = os.path.join(vdir, c["id"])
+        img = np.load(os.path.join(ind, "image_u8.npy"))
+        pcm = np.load(os.path.join(ind, "pcm.npy")) if c["mode"] == "preguntar" else None
         r = engine.run(c["mode"], img, pcm)
         res = {"id": c["id"], "mode": c["mode"]}
         g_img = np.load(os.path.join(d, "image_features.npy"))
@@ -296,7 +301,7 @@ def check(engine, golden_dir):
         rows.append(res)
         print(json.dumps(res, ensure_ascii=False))
     need = tol["min_cases_ok"]
-    print(f"\nRESULTADO: {n_ok}/{len(cases)} casos OK (se requieren {need}). onnxruntime {ort.__version__}, "
+    print(f"\nRESULTADO [{engine.variant}]: {n_ok}/{len(cases)} casos OK (se requieren {need}). onnxruntime {ort.__version__}, "
           f"t_load_ms={engine.t_load_ms:.0f}")
     return n_ok >= need
 
@@ -305,13 +310,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--models", default=HERE)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--variant", default="q8", choices=["q8", "q4"])
     ap.add_argument("--max-new-tokens", type=int, default=None)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", metavar="GOLDEN_DIR")
     g.add_argument("--describe", metavar="IMAGEN")
     g.add_argument("--ask", nargs=2, metavar=("IMAGEN", "WAV"))
     a = ap.parse_args()
-    eng = TinyOmni(a.models, a.threads)
+    eng = TinyOmni(a.models, a.threads, a.variant)
     if a.check:
         sys.exit(0 if check(eng, a.check) else 1)
     if a.describe:

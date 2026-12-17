@@ -1,0 +1,18 @@
+{
+ "frases_cv": 1082334,
+ "captions_xm": 3600,
+ "M_espanol": 45937,
+ "union_ascii": true,
+ "M": 131525,
+ "cobertura": {
+  "tokens_pytorch": 3740,
+  "tokens_fuera": 0,
+  "frac_fuera": 0.0,
+  "masa_fuera_media": 0.0026260699249188025,
+  "masa_fuera_max": 0.044087160378694534,
+  "pasos_argmax_fuera": 0,
+  "pasos": 1538
+ },
+ "grafo": "/home/ramses/Research/TinyOmni-ES-ONNX/work/cand/q4r_gptq_vp/decoder.onnx",
+ "decoder_mb": 410.7
+}

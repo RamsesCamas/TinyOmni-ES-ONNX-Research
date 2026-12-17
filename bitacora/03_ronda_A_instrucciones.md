@@ -17,7 +17,7 @@ También corre los paquetes completos sobre los casos golden, así que **sirve d
    cd ~/Research/TinyOmni-ES-ONNX
    QUICK=1 bash bench/run_android.sh
    ```
-5. Después, la ronda completa (≈ 45–60 min; copia ≈ 3.6 GB a `/data/local/tmp/tinyomni`):
+5. Después, la ronda completa (≈ 50–70 min; copia ≈ 4 GB a `/data/local/tmp/tinyomni`, necesita ≈ 5.2 GB libres):
    ```bash
    bash bench/run_android.sh
    ```
@@ -37,10 +37,10 @@ scp pi@<ip>:~/tinyomni_bench/mediciones/*.jsonl ~/Research/TinyOmni-ES-ONNX/bita
 ```
 
 ## Qué mide (en este orden)
-1. Decode por variante (`q4_acc4`, q4 y q8) con 1, 2, 4, 6 y 8 hilos.
+1. Decode por variante (`q4_acc4`, `q4r_gptq_vp` = GPTQ con vocabulario podado, q4 y q8) con 1, 2, 4, 6 y 8 hilos.
 2. Afinidad a los 4 núcleos más rápidos y *spinning* desactivado.
 3. Contextos de 725 y 1725 tokens, y prefill por bloques de 256 y 512.
 4. Encoders: ViT fp16, q4, fp32, w8 y w8+int8; audio a 30 s, con int8 y con ventana de 10 s.
-5. Los paquetes q8, q4 y `q4_acc4` completos sobre los 5 casos golden: TTFT por etapa, tasa y paridad.
+5. Los paquetes q8, q4, `q4_acc4` y GPTQ podado (con los encoders de q8) completos sobre los 5 casos golden: TTFT por etapa, tasa y paridad.
 
 Entre bloques espera 45 s para enfriar, y registra la temperatura de la batería al inicio de cada uno.

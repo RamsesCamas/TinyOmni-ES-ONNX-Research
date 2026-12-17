@@ -44,8 +44,11 @@ Lectura:
 | RTN (= q4 v1.0.0) | 486 | 0.111 | 0 |
 | RTN + búsqueda de recorte por MSE en cada bloque | 486 | 0.107 | 2 |
 | **GPTQ** (grupos de 32, asimétrico, con búsqueda de recorte por grupo) | **486** | **0.037** | 4 |
-| GPTQ + 8 bits en `o_proj` y `out_proj` | pendiente | | |
-| GPTQ + 8 bits en capas 20–23, `o_proj` y `out_proj` | pendiente | | |
+| RTN + 8 bits en `o_proj` y `out_proj` (50 M parámetros) | 512 | 0.081 | 1 |
+| RTN + 8 bits en `o_proj`, `out_proj`, `down_proj` y atención `q/k/v` (170 M) | 574 | 0.060 | 2 |
+| la anterior + búsqueda de recorte | 574 | 0.057 | 0 |
+| GPTQ + 8 bits en `o_proj` y `out_proj` | 512 | 0.028 | 3 |
+| GPTQ + 8 bits en capas 20–23, `o_proj` y `out_proj` (125 M) | 551 | **0.022** | 6 |
 
 GPTQ (Frantar et al., 2023): cada columna se cuantiza y su error se compensa en las columnas que faltan, usando el Hessiano H = XᵀX de las entradas reales de la capa.
 - Calibración: 80 secuencias de la app con su respuesta (64 Describir y 16 Preguntar, 42 660 tokens), con imágenes de XM3600 **distintas** de las de evaluación (índices 100–179) y las preguntas habladas del entrenamiento.
@@ -55,8 +58,24 @@ GPTQ (Frantar et al., 2023): cada columna se cuantiza y su error se compensa en 
 
 **GPTQ reduce el error a la tercera parte con exactamente el mismo tamaño y formato**, así que la misma velocidad que q4.
 
-## 3. Evaluación completa de las finalistas
-(en curso: `calidad.jsonl`)
+## 3. Evaluación completa: aislar el decoder
+
+**Hallazgo importante.** La primera evaluación completa de GPTQ se lanzó por error con los encoders del paquete q4, cuyo ViT es el q4 de onnx-community. Con ese ViT, la KL de GPTQ en Describir salía 0.110, no 0.04. Se repitió con los encoders del paquete q8 (ViT fp16, audio w8 y embeddings q4), los mismos de la KL de calibración. Así **cada diferencia es solo del decoder**. La corrida mezclada se descartó (`work/descartado_*`).
+
+| Decoder (encoders de q8) | MB | VizWiz D: 32 = PT | VizWiz P: 32 = PT | KL D / P | Keyword overlap XM3600 | Δ contra PyTorch (pareado) | WER |
+|---|---|---|---|---|---|---|---|
+| q8 v1.0.0 | 873 | 34/50 | 26/50 | 0.003 / 0.003 | 0.2757 | +0.004 (−0.012, +0.021) | 19.31 % |
+| **q4 GPTQ** | **486** | 9/50 | 4/50 | **0.043 / 0.036** | **0.2704** | **−0.001 (−0.021, +0.019)** | **19.61 %** |
+| q4 RTN (`accuracy_level=4`) | 486 | 3/50 | 2/50 | 0.103 / 0.108 | 0.2597 | −0.012 (−0.039, +0.015) | 20.43 % |
+| *paquete q4 v1.0.0 (RTN + ViT q4)* | 841 en total | 2/50 | 0/50 | 0.170 / 0.212 | 0.2335 | **−0.038 (−0.068, −0.008)** | 20.73 % |
+
+Pareado contra q8 v1.0.0: GPTQ Δ −0.005 (−0.027, +0.017); RTN Δ −0.016 (−0.042, +0.012); paquete q4 Δ −0.042 (−0.070, −0.012). Crudos en `mediciones/h5_pareado_xm.txt`.
+
+## Lectura
+1. **El decoder q4 GPTQ no se distingue de PyTorch ni de q8 en las métricas de la tesis** (keyword overlap y WER), con el tamaño y el formato de q4. Su KL (~0.04) es 2.5–3 veces menor que la de RTN.
+2. **La pérdida del paquete q4 v1.0.0 venía sobre todo del ViT q4 de onnx-community** (−0.026 de keyword overlap), no del decoder RTN (−0.012). La variante de ViT debe elegirse con la ronda A en ARM (fp16, fp32, w8 o w8 + int8). El ViT q4 de onnx-community queda descartado.
+3. **La coincidencia exacta de 32 tokens no sirve como criterio para 4 bits:** ninguna receta de 4 bits pasa de 9/50, aunque la calidad medida sea igual a la de PyTorch. Mide fidelidad numérica, no calidad. El criterio `[propuesto]` del SPEC («32 tokens idénticos ≥ q8 − 2») era demasiado estricto. Se propone sustituirlo por keyword overlap y WER, con la KL como métrica secundaria. Lo decide Ramsés.
+4. La precisión mixta sobre GPTQ (551 MB) reduce la KL a 0.022, pero las métricas de la tesis ya no dejan margen para detectar la mejora. Su evaluación completa está en curso.
 
 ## Amenazas a la validez
 - La KL de calibración usa 20 casos de VizWiz-val, que también forman parte del conjunto de evaluación completo. Las finalistas se juzgan por la evaluación completa (VizWiz, XM3600 y WER), no por la KL. La calibración de GPTQ no usa ninguna imagen de evaluación.

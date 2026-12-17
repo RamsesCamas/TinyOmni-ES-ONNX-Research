@@ -2,7 +2,7 @@
 # run_android.sh · Ronda de medición de TinyOmni-ES en un teléfono Android por adb (CPU, ONNX Runtime 1.32.0).
 #
 # Requisitos: teléfono con depuración USB activada y autorizado (`adb devices` lo muestra como "device"),
-# ≥ 4.5 GB libres, la pantalla encendida y el teléfono desconectado del cargador si es posible (o anotarlo).
+# ≥ 5.2 GB libres, la pantalla encendida y el teléfono desconectado del cargador si es posible (o anotarlo).
 #
 # Uso (desde la PC, en ~/Research/TinyOmni-ES-ONNX):
 #   bash bench/run_android.sh            # ronda completa (~45 min)
@@ -27,7 +27,7 @@ DEV_ABI=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 [ "$DEV_ABI" = "$ABI" ] || { echo "El dispositivo es $DEV_ABI y el binario es $ABI."; exit 1; }
 MODEL=$(adb shell getprop ro.product.model | tr -d '\r' | tr ' /' '__')
 FREE_KB=$(adb shell df -k /data/local/tmp | tail -1 | awk '{print $4}' | tr -d '\r')
-NEED_KB=$((4700*1024)); [ "$QUICK" = 1 ] && NEED_KB=$((1700*1024))
+NEED_KB=$((5200*1024)); [ "$QUICK" = 1 ] && NEED_KB=$((1700*1024))
 [ "$FREE_KB" -ge "$NEED_KB" ] || { echo "Espacio libre insuficiente en /data/local/tmp: $((FREE_KB/1024)) MB"; exit 1; }
 STAMP=$(date +%Y%m%d_%H%M)
 OUT=$ROOT/bitacora/mediciones/${RONDA}_${MODEL}_${STAMP}.jsonl
@@ -57,7 +57,7 @@ VARIANTS="q8 q4"; [ "$QUICK" = 1 ] && VARIANTS="q4"
 for v in $VARIANTS; do for f in "$PKG"/onnx/$v/*; do push "$f" "pkg/onnx/$v/$(basename "$f")"; done; done
 for f in "$PKG"/bench_data/*; do push "$f" "pkg/bench_data/$(basename "$f")"; done
 for c in $(ls "$PKG/golden/inputs"); do for f in "$PKG/golden/inputs/$c"/*.npy; do push "$f" "pkg/golden/inputs/$c/$(basename "$f")"; done; done
-CANDS="q4_acc4 vit_fp32 vit_w8 vit_w8a4 aud_w8a4 aud10_w8"; [ "$QUICK" = 1 ] && CANDS="q4_acc4"
+CANDS="q4_acc4 q4r_gptq_vp vit_fp32 vit_w8 vit_w8a4 aud_w8a4 aud10_w8"; [ "$QUICK" = 1 ] && CANDS="q4_acc4"
 for c in $CANDS; do for f in "$CAND/$c"/*.onnx*; do push "$f" "cand/$c/$(basename "$f")"; done; done
 
 RUN() { # etiqueta, afinidad (hex o ""), argumentos…
@@ -77,7 +77,7 @@ if [ "$QUICK" = 1 ]; then
   RUN quick_pipeline "" pipeline --models $D/pkg --variant q4 --threads 4 --reps 1 --warmup 0
 else
   # 1. tasa de decode por variante y número de hilos (contexto corto)
-  for c in q4_acc4 q4 q8; do
+  for c in q4_acc4 q4r_gptq_vp q4 q8; do
     g=$D/cand/$c/decoder.onnx; [ "$c" = q4 ] && g=$D/pkg/onnx/q4/decoder.onnx; [ "$c" = q8 ] && g=$D/pkg/onnx/q8/decoder.onnx
     RUN "dec_threads_$c" "" decoder --decoder $g --threads $T --contexts 216 --reps 3 --warmup 1; COOL
   done
@@ -106,6 +106,7 @@ else
   RUN pipeline_q8 "" pipeline --models $D/pkg --variant q8 --threads 4 --reps 2 --warmup 1; COOL
   RUN pipeline_q4 "" pipeline --models $D/pkg --variant q4 --threads 4 --reps 2 --warmup 1
   RUN pipeline_q4_acc4 "" pipeline --models $D/pkg --variant q4 --decoder $D/cand/q4_acc4/decoder.onnx --threads 4 --reps 2 --warmup 1
+  RUN pipeline_q8enc_gptq_vp "" pipeline --models $D/pkg --variant q8 --decoder $D/cand/q4r_gptq_vp/decoder.onnx --threads 4 --reps 2 --warmup 1
 fi
 "$PY" -P "$ROOT/bench/summarize.py" "$OUT" > "${OUT%.jsonl}.md"
 echo

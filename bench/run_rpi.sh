@@ -13,7 +13,7 @@ if [ "${1:-}" = "--pack" ]; then
   T=$HERE/work/rpi_stage/tinyomni_bench; rm -rf "$HERE/work/rpi_stage"; mkdir -p "$T/bench" "$T/cand"
   cp "$HERE"/bench/{bench.py,summarize.py,run_rpi.sh} "$T/bench/"
   cp -r "$HERE/work/bench_pkg" "$T/pkg"
-  for c in q4_acc4 vit_fp32 vit_w8 vit_w8a4 aud_w8a4 aud10_w8; do cp -r "$HERE/work/cand/$c" "$T/cand/"; done
+  for c in q4_acc4 q4r_gptq_vp vit_fp32 vit_w8 vit_w8a4 aud_w8a4 aud10_w8; do cp -r "$HERE/work/cand/$c" "$T/cand/"; done
   tar -C "$HERE/work/rpi_stage" -cf "$HERE/work/rpi_bundle.tar" tinyomni_bench
   rm -rf "$HERE/work/rpi_stage"
   ls -la "$HERE/work/rpi_bundle.tar"; exit 0
@@ -29,7 +29,7 @@ B="$PY $HERE/bench/bench.py"; P=$HERE/pkg; C=$HERE/cand
 cool() { echo "  (enfriando 45 s)"; sleep 45; }
 temp() { echo "{\"mode\":\"thermal\",\"tag\":\"$1\",\"soc_temp_c\":$(awk '{print $1/1000}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo null)}" >> "$OUT"; }
 
-for c in q4_acc4 q4 q8; do
+for c in q4_acc4 q4r_gptq_vp q4 q8; do
   g=$C/$c/decoder.onnx; [ "$c" = q4 ] && g=$P/onnx/q4/decoder.onnx; [ "$c" = q8 ] && g=$P/onnx/q8/decoder.onnx
   temp dec_threads_$c; $B decoder --graph $g --threads 1,2,4 --contexts 216 --reps 3 --warmup 1 --tag dec_threads_$c --out "$OUT"; cool
 done

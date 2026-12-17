@@ -1,0 +1,10 @@
+Δ keyword overlap contra PyTorch fp32 (pareado, IC 95 %)
+  q8_v1.0.0                  media 0.2757  Δ +0.0042  IC [-0.0124, +0.0209]
+  q4_v1.0.0                  media 0.2335  Δ -0.0380  IC [-0.0677, -0.0083]
+  q4_acc4                    media 0.2315  Δ -0.0400  IC [-0.0730, -0.0105]
+  dec_gptq__enc_q8           media 0.2704  Δ -0.0010  IC [-0.0213, +0.0193]
+  dec_q4rtn_acc4__enc_q8     media 0.2597  Δ -0.0118  IC [-0.0389, +0.0154]
+Δ contra q8 v1.0.0
+  dec_gptq__enc_q8           Δ -0.0052  IC [-0.0272, +0.0169]
+  dec_q4rtn_acc4__enc_q8     Δ -0.0160  IC [-0.0421, +0.0121]
+  q4_v1.0.0                  Δ -0.0422  IC [-0.0702, -0.0117]

@@ -16,7 +16,7 @@ El golden guarda, para cada uno de los primeros 32 pasos, el primer candidato, e
 3. Solo se perdona que elija el **segundo** candidato, y solo en pasos donde el margen del golden era menor que `tie_margin = 0.5` logits (una razón de probabilidades ≤ 1.65).
 4. Un caso pasa si pasan todos sus pasos. El criterio del paquete sigue siendo ≥ 4 de 5 casos, más las tolerancias de los encoders.
 
-El *teacher forcing* evita que un volteo legítimo temprano oculte los pasos siguientes: se comparan todos los pasos bajo la misma historia. Para la alumna es fácil de implementar: le da al decoder los tokens de `expected.json` en vez de los suyos.
+El *teacher forcing* evita que un volteo legítimo temprano oculte los pasos siguientes: se comparan todos los pasos bajo la misma historia. En la app es fácil de implementar: le da al decoder los tokens de `expected.json` en vez de los suyos.
 
 ## Validación (x86, candidato v1.1.0-rc)
 | Ejecución | Resultado | Pasos aceptados por empate |

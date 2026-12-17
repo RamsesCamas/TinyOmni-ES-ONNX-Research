@@ -3,7 +3,7 @@
 Estado: **congelado** el 2026-12-17 (plan aprobado por Ramsés). Lo marcado `[propuesto]` necesita aprobación antes de usarse para decidir.
 
 ## Objetivo e hipótesis
-Que la app corra TinyOmni-ES-0.8B en la CPU de un smartphone con **decode ≥ 5 tok/s (mínimo) y ≥ 15 tok/s (meta)**, y con el menor tiempo al primer token posible, sin perder calidad respecto de q8 v1.0.0. La alumna solo carga los `.onnx`: toda optimización vive en los grafos, en `prompts.json` o en opciones de sesión documentadas en el contrato.
+Que la app corra TinyOmni-ES-0.8B en la CPU de un smartphone con **decode ≥ 5 tok/s (mínimo) y ≥ 15 tok/s (meta)**, y con el menor tiempo al primer token posible, sin perder calidad respecto de q8 v1.0.0. La app de la pasantía solo carga los `.onnx`: toda optimización vive en los grafos, en `prompts.json` o en opciones de sesión documentadas en el contrato.
 
 Hipótesis principal: en ARM el decode está limitado por ancho de banda de memoria. Lo que reduce bytes leídos por token (4 bits en vez de 8, `lm_head` más chico) sube los tok/s casi linealmente, siempre que exista kernel NEON para el formato.
 
@@ -45,4 +45,4 @@ Keyword overlap en XM3600 con diferencia pareada contra PyTorch fp32 cuyo IC 95 
 `package/` de v1.0.0 (se regenera solo en el paso 4), `package/golden/`, `export/26_*`, `export/41_*`, `export/60_*` una vez congelado, este SPEC y `MultimodalUnifiedEncoders/` (solo lectura).
 
 ## Fuera de alcance
-Reentrenar, destilar o cambiar `downsample_factor` del proyector; otros execution providers; código Kotlin para la alumna.
+Reentrenar, destilar o cambiar `downsample_factor` del proyector; otros execution providers; código Kotlin para la persona pasante.

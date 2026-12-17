@@ -1,6 +1,6 @@
 # SPEC: paquete ONNX de TinyOmni-ES-0.8B para Android (paquete del asesor)
 
-Estado: **borrador**. Las decisiones marcadas `[pendiente 1.x]` se cierran en el punto de control 1 y las marcadas `[propuesto por el agente]` necesitan aprobación.
+Estado: **congelado** en el punto de control 1 (2026-12-16; aprobado por Ramsés). Ver `reports/decisiones.md`.
 
 ## Objetivo
 Generar el paquete de modelo cerrado que pide el plan de la pasantía (PDF del 14 dic 2026, sección "Lo que entrega el asesor antes del día 1"). Con ese paquete, una app Android en Kotlin ejecuta TinyOmni-ES-0.8B con ONNX Runtime en CPU, en dos modos: **Describir** (foto → descripción) y **Preguntar** (foto + pregunta hablada → respuesta). El paquete incluye una referencia dorada verificable.
@@ -24,14 +24,14 @@ Lo que refutaría el enfoque: que el intercambio de pesos no encuentre todos los
 - **Partición:** 4 grafos con los nombres del PDF: `audio_encoder.onnx`, `image_encoder.onnx`, `embed_tokens.onnx` y `decoder.onnx`. Cada uno lleva su propio `.onnx_data`.
 - **Variante numérica:** q4 (MatMulNBits de 4 bits, con los mismos ajustes que onnx-community) en el decoder, el ViT y los embeddings. El audio va en int8 dinámico (Whisper) más el proyector en fp32. q4f16 queda fuera de este paquete; lo mide después el asesor (PDF).
 - **Imagen:** RGB uint8 `[1,448,448,3]` (NHWC), grid `[1,28,28]`, 196 tokens. La normalización y los parches van dentro del grafo.
-- **Audio:** PCM float32 mono a 16 kHz. Longitud `[pendiente 1.2]`: fija `[1,480000]` → 1500 tokens, o dinámica → ⌈muestras/320⌉ tokens.
+- **Audio:** PCM float32 mono a 16 kHz, **fijo `[1,480000]`** (30 s, se rellena con ceros) → 1500 tokens. Si se recorta, el WER pasa de 21.24 % a 167.89 % (`reports/14_audio_trim_n100.json`).
 - **Orden de la secuencia:** el mismo del entrenamiento (`tinyomni_unified.py:222-305`). Preguntar: `<|audio_start|> <|audio_pad|>×N <|audio_end|>` seguido de la plantilla de chat (user: imagen + texto) y `add_generation_prompt`. Describir: la plantilla de chat (user: imagen + texto) sin audio.
-- **Texto de Describir:** `[propuesto por el agente]` "Describe esta imagen en español." Es el de la tarjeta del modelo y el de la evaluación de `run_phase3_v2.py:341`; no se encontró el script exacto que produjo 0.2792 KW.
-- **Texto de Preguntar:** `[pendiente 1.3]`. A = "Responde en español a la pregunta del audio sobre la imagen." contra B = "¿Qué puedes ver en esta imagen?". Elige el usuario.
+- **Describir:** texto «Describe esta imagen en español.» con posiciones **M-RoPE** (`get_rope_index`), como en el entrenamiento de visión. Aprobado.
+- **Preguntar:** texto «Responde en español a la pregunta del audio sobre la imagen.» con posiciones **1D secuenciales**, que es lo que vio la Phase 2 en audio+imagen (`reports/15_preguntar.md`). Aprobado.
 - **Sin system prompt.**
 - **Logits:** el decoder devuelve solo los del último token, `[B,1,248320]`, con un Gather antes de `lm_head` (propuesta del PDF).
 - **Decodificación:** greedy (argmax), `max_new_tokens = 200`, paro en `<|im_end|>` (248046) o `<|endoftext|>` (248044); se confirman con el tokenizer en 2.5.
-- **Golden:** 5 casos (2 de Describir y 3 de Preguntar), generados con `reference.py` sobre los `.onnx` finales en ORT 1.32.0 CPU. La paridad se mide sobre los primeros 32 tokens.
+- **Golden:** 5 casos de VizWiz-val (CC BY 4.0, con atribución; sin personas). Describir: `VizWiz_val_00000170` y `VizWiz_val_00000057`. Preguntar: `VizWiz_val_00002311`, `VizWiz_val_00000302` y `VizWiz_val_00000203`, con la pregunta sintetizada por edge-tts es-MX-DaliaNeural. Se generan con `reference.py` sobre los `.onnx` finales en ORT 1.32.0 CPU. La paridad se mide sobre los primeros 32 tokens.
 
 ## Zonas protegidas
 `SPEC.md`, `package/golden/`, `package/reference.py`, `package/golden/tolerances.json` y todo `MultimodalUnifiedEncoders/`, que es solo lectura.
@@ -40,6 +40,9 @@ Lo que refutaría el enfoque: que el intercambio de pesos no encuentre todos los
 - La salida greedy de PyTorch (TinyOmni bf16→fp32, CPU/GPU) en los 5 casos.
 - El WER publicado: 21.24 % en Common Voice ES (`bitacora/grpo_unified_final.md`).
 - Prueba rápida de onnx-community q4 en ORT 1.32.0: prefill de 20 tokens en 0.32 s y 40 tokens en 2.9 s en x86 (`reports/00_smoke.log`).
+
+## Pesos fuente
+`work/tinyomni_fixed/`: el checkpoint publicado con las claves renombradas y los tensores bit a bit iguales (`export/13_fix_keys_local.py`). En el paso 5 se resube al repo original con las claves corregidas (aprobado).
 
 ## Fuera de alcance
 - Código Kotlin (decisión del usuario: solo contrato y pseudocódigo).

@@ -1,0 +1,102 @@
+[0;93m2026-12-16 20:44:17.394939647 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_quant' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394975818 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_quant appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394979476 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_scales' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394981655 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_scales appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394983426 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_zp' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394985004 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_zp appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394986531 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_quant' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394988052 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_quant appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394989810 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_scales' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394991337 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_scales appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394992958 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_zp' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394994463 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_zp appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.394997376 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_quant' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.394999109 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_quant appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.395000667 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_scales' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.395002230 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_scales appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+[0;93m2026-12-16 20:44:17.395003848 [W:onnxruntime:, graph.cc:1456 Graph] Duplicate initializer (dense, sparse or ConstantNode): 'model_pos_embed_weight_zp' the model will use the latest encountered initializer. Please, fix your model.[m
+[0;93m2026-12-16 20:44:17.395005348 [W:onnxruntime:, graph.cc:1492 Graph] Initializer model_pos_embed_weight_zp appears in graph inputs and will not be treated as constant value/weight. This may prevent some of the graph optimizations, like const folding. Move it out of graph inputs if there is no need to override it, by either re-generating the model with latest exporter/converter or with the tool onnxruntime/tools/python/remove_initializer_from_input.py.[m
+onnxruntime 1.32.0
+
+== embed_tokens_q4 (embed_tokens_q4.onnx) opset=[('ai.onnx', 21), ('com.microsoft', 1)]
+ops: {'com.microsoft::GatherBlockQuantized': 1}
+  IN  input_ids ['batch_size', 'sequence_length'] tensor(int64)
+  OUT inputs_embeds ['batch_size', 'sequence_length', 1024] tensor(float)
+
+== vision_encoder_q4 (vision_encoder_q4.onnx) opset=[('ai.onnx', 21), ('com.microsoft', 1)]
+ops: {'ai.onnx::Add': 87, 'ai.onnx::Cast': 8, 'ai.onnx::Concat': 3, 'ai.onnx::Cos': 1, 'ai.onnx::CumSum': 1, 'ai.onnx::Div': 6, 'ai.onnx::Equal': 1, 'ai.onnx::Expand': 2, 'ai.onnx::Floor': 2, 'ai.onnx::Gather': 7, 'ai.onnx::Gelu': 13, 'ai.onnx::GreaterOrEqual': 1, 'ai.onnx::LayerNormalization': 25, 'ai.onnx::MatMul': 1, 'ai.onnx::Max': 3, 'ai.onnx::Min': 2, 'ai.onnx::Mod': 4, 'ai.onnx::Mul': 17, 'ai.onnx::Range': 2, 'ai.onnx::ReduceMax': 2, 'ai.onnx::ReduceSum': 1, 'ai.onnx::Reshape': 85, 'ai.onnx::Shape': 1, 'ai.onnx::Sin': 1, 'ai.onnx::Slice': 4, 'ai.onnx::Split': 12, 'ai.onnx::Squeeze': 63, 'ai.onnx::Sub': 7, 'ai.onnx::Transpose': 12, 'ai.onnx::Unsqueeze': 36, 'ai.onnx::Where': 1, 'com.microsoft::GatherBlockQuantized': 4, 'com.microsoft::MatMulNBits': 51, 'com.microsoft::MultiHeadAttention': 12, 'com.microsoft::RotaryEmbedding': 24}
+  IN  pixel_values ['num_patches', 1536] tensor(float)
+  IN  image_grid_thw ['num_images', 3] tensor(int64)
+  OUT image_features ['num_features', 1024] tensor(float)
+
+== decoder_model_merged_q4 (decoder_model_merged_q4.onnx) opset=[('ai.onnx', 21), ('com.microsoft', 1)]
+ops: {'ai.onnx::Cast': 4, 'ai.onnx::Concat': 18, 'ai.onnx::Cos': 1, 'ai.onnx::Equal': 18, 'ai.onnx::Expand': 3, 'ai.onnx::Gather': 52, 'ai.onnx::If': 18, 'ai.onnx::MatMul': 1, 'ai.onnx::Mul': 67, 'ai.onnx::Range': 12, 'ai.onnx::Reshape': 84, 'ai.onnx::Shape': 33, 'ai.onnx::Sigmoid': 30, 'ai.onnx::SimplifiedLayerNormalization': 13, 'ai.onnx::Sin': 1, 'ai.onnx::Slice': 66, 'ai.onnx::Split': 6, 'ai.onnx::Squeeze': 6, 'ai.onnx::Sub': 2, 'ai.onnx::Transpose': 25, 'ai.onnx::Unsqueeze': 6, 'com.microsoft::GroupQueryAttention': 6, 'com.microsoft::MatMulNBits': 187, 'com.microsoft::RotaryEmbedding': 12, 'com.microsoft::SkipSimplifiedLayerNormalization': 48}
+  IN  inputs_embeds ['batch_size', 'sequence_length', 1024] tensor(float)
+  IN  attention_mask ['batch_size', 'total_sequence_length'] tensor(int64)
+  IN  position_ids [3, 'batch_size', 'sequence_length'] tensor(int64)
+  IN  past_conv.0 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.0 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.1 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.1 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.2 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.2 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.3.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.3.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_conv.4 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.4 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.5 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.5 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.6 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.6 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.7.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.7.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_conv.8 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.8 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.9 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.9 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.10 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.10 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.11.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.11.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_conv.12 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.12 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.13 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.13 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.14 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.14 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.15.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.15.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_conv.16 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.16 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.17 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.17 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.18 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.18 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.19.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.19.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_conv.20 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.20 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.21 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.21 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_conv.22 ['batch_size', 6144, 4] tensor(float)
+  IN  past_recurrent.22 ['batch_size', 16, 128, 128] tensor(float)
+  IN  past_key_values.23.key ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  IN  past_key_values.23.value ['batch_size', 2, 'past_sequence_length', 256] tensor(float)
+  OUT logits ['batch_size', 'sequence_length', 248320] tensor(float)
+  OUT present_conv.0 ['batch_size', 6144, 4] tensor(float)
+  OUT present_recurrent.0 ['batch_size', 16, 128, 128] tensor(float)
+  OUT present_conv.1 ['batch_size', 6144, 4] tensor(float)
+  OUT present_recurrent.1 ['batch_size', 16, 128, 128] tensor(float)
+  OUT present_conv.2 ['batch_size', 6144, 4] tensor(float)
+  OUT present_recurrent.2 ['batch_size', 16, 128, 128] tensor(float)
+  OUT present.3.key ['batch_size', 2, 'total_sequence_length', 256] tensor(float)
+  ... (49 salidas en total)
+
+prompt ids: 20
+  estado inicial past_conv.0 (1, 6144, 4)
+  estado inicial past_recurrent.0 (1, 16, 128, 128)
+  estado inicial past_conv.1 (1, 6144, 4)
+  estado inicial past_recurrent.0 (1, 16, 128, 128)
+  logits prefill: (1, 20, 248320) t_prefill=0.32s
+tokens: 40 tiempo total 2.91s
+texto: 'La capital de Francia es **Lisboa**.\n\nAunque la ciudad de **París** es la capital de la región de **Occitania**, la capital de la **Francia**'

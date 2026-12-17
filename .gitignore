@@ -1,0 +1,7 @@
+.venv/
+third_party/
+work/
+__pycache__/
+*.onnx
+*.onnx_data
+*.onnx_data_*

@@ -1,8 +1,66 @@
+# ------------------------------------------------------------------ secretos y credenciales (nunca al repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+keystore.properties
+local.properties
+id_rsa*
+id_ed25519*
+.netrc
+.git-credentials
+credentials*.json
+secrets*.json
+service-account*.json
+.huggingface/
+**/huggingface/token
+.claude/settings.local.json
+
+# ------------------------------------------------------------------ entornos y cachés de Python
 .venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ------------------------------------------------------------------ artefactos pesados (se regeneran con export/ y pasantia/)
+# third_party/: ORT y AAR descargados · work/: checkpoints, grafos intermedios, candidatos, binarios y la carpeta
+# del ZIP · staging/: candidato v1.1.0-rc
 third_party/
 work/
-__pycache__/
+staging/
 *.onnx
 *.onnx_data
 *.onnx_data_*
-staging/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.zip
+*.tar.gz
+*.apk
+*.aab
+
+# ------------------------------------------------------------------ salidas locales y del sistema
+*.log
+!reports/*.log
+nohup.out
+resultados/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/

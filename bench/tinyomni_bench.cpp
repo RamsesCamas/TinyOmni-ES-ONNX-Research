@@ -20,6 +20,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <random>
 #include <sstream>
 #include <string>
@@ -516,9 +517,116 @@ static void encoders_bench(const Args& a) {
   }
 }
 
+// ---------------------------------------------------------------- run: una foto (y una pregunta) cualquiera
+// tinyomni_bench run --models DIR --variant q4 --image foto.npy [--pcm pregunta.npy] [--threads 4]
+// foto.npy: uint8 [1,448,448,3] RGB; pregunta.npy: float32 [1,N] (N = audio del paquete). Imprime un JSON con los
+// tokens (el texto lo decodifica la PC con tokenizer.json), el motivo de parada y los tiempos por etapa.
+static void run_one(const Args& a) {
+  std::string M = a.get("models", "."), var = a.get("variant", "q4"), B = M + "/bench_data/";
+  std::string dir = M + "/onnx/" + var + "/";
+  int th = std::stoi(a.get("threads", "4"));
+  std::map<std::string, Mode> modes;
+  {
+    std::ifstream f(B + "modes.txt");
+    Mode m;
+    while (f >> m.name >> m.S >> m.next_pos >> m.ia >> m.ib >> m.aa >> m.ab) {
+      m.ids = read_ints(B + "ids_" + m.name + ".txt");
+      m.pos = read_ints(B + "pos_" + m.name + ".txt");
+      modes[m.name] = m;
+    }
+  }
+  std::vector<int64_t> eos = read_ints(B + "eos.txt");
+  int64_t gen_max = 200, gen_chunk = 0, rs_n = 0, rs_k = 0;
+  try {
+    auto g = read_ints(B + "generation.txt");
+    if (g.size() == 4) { gen_max = g[0]; gen_chunk = g[1]; rs_n = g[2]; rs_k = g[3]; }
+  } catch (...) {}
+  bool ask = a.kv.count("pcm") > 0;
+  Mode& m = modes[ask ? "preguntar" : "describir"];
+  Npy img = load_npy(a.get("image"));
+  if (img.data.size() != (size_t)448 * 448 * 3) throw std::runtime_error("la foto debe ser uint8 [1,448,448,3]");
+  Npy pcm;
+  if (ask) pcm = load_npy(a.get("pcm"));
+  auto t0 = Clock::now();
+  Ort::Session s_img(env(), (dir + "image_encoder.onnx").c_str(), make_opts(th, -1));
+  Ort::Session s_emb(env(), (dir + "embed_tokens.onnx").c_str(), make_opts(th, -1));
+  std::unique_ptr<Ort::Session> s_aud;
+  if (ask) s_aud.reset(new Ort::Session(env(), (dir + "audio_encoder.onnx").c_str(), make_opts(th, -1)));
+  Dec dec(dir + "decoder.onnx", th, -1);
+  double t_load = ms_since(t0);
+  auto mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+  const char* n_img_in[] = {"image"}; const char* n_img_out[] = {"image_features"};
+  const char* n_aud_in[] = {"pcm"}; const char* n_aud_out[] = {"audio_features"};
+  const char* n_emb_in[] = {"input_ids"}; const char* n_emb_out[] = {"inputs_embeds"};
+  auto embed = [&](const int64_t* ids, int64_t n) {
+    int64_t sh[2] = {1, n};
+    auto in = Ort::Value::CreateTensor<int64_t>(mem, const_cast<int64_t*>(ids), (size_t)n, sh, 2);
+    return std::move(s_emb.Run(Ort::RunOptions{nullptr}, n_emb_in, &in, 1, n_emb_out, 1)[0]);
+  };
+  auto ts = Clock::now();
+  int64_t sh_i[4] = {1, 448, 448, 3};
+  auto vi = Ort::Value::CreateTensor<uint8_t>(mem, (uint8_t*)img.data.data(), img.data.size(), sh_i, 4);
+  auto fi = s_img.Run(Ort::RunOptions{nullptr}, n_img_in, &vi, 1, n_img_out, 1);
+  double ti = ms_since(ts), ta = 0;
+  std::vector<Ort::Value> fa;
+  if (ask) {
+    auto t1 = Clock::now();
+    int64_t sh_a[2] = {1, (int64_t)(pcm.data.size() / 4)};
+    auto va = Ort::Value::CreateTensor<float>(mem, (float*)pcm.data.data(), pcm.data.size() / 4, sh_a, 2);
+    fa = s_aud->Run(Ort::RunOptions{nullptr}, n_aud_in, &va, 1, n_aud_out, 1);
+    ta = ms_since(t1);
+  }
+  auto E = embed(m.ids.data(), m.S);
+  float* e = E.GetTensorMutableData<float>();
+  std::memcpy(e + m.ia * 1024, fi[0].GetTensorData<float>(), (size_t)(m.ib - m.ia) * 1024 * sizeof(float));
+  if (ask) std::memcpy(e + m.aa * 1024, fa[0].GetTensorData<float>(), (size_t)(m.ab - m.aa) * 1024 * sizeof(float));
+  auto st = dec.zero_state();
+  auto t3 = Clock::now();
+  int64_t tok = 0, ch = gen_chunk > 0 ? gen_chunk : m.S, done = 0;
+  std::vector<int64_t> posc;
+  while (done < m.S) {
+    int64_t c = std::min<int64_t>(ch, m.S - done);
+    posc.assign((size_t)(3 * c), 0);
+    for (int k = 0; k < 3; k++)
+      for (int64_t i = 0; i < c; i++) posc[(size_t)(k * c + i)] = m.pos[(size_t)(k * m.S + done + i)];
+    tok = dec_run(dec, st, e + done * 1024, c, done, posc.data());
+    done += c;
+  }
+  double tp = ms_since(t3), ttft = ms_since(ts);
+  std::vector<int64_t> out;
+  std::map<std::vector<int64_t>, std::vector<size_t>> seen;
+  std::string reason = "max_new_tokens";
+  int64_t total = m.S, p = m.next_pos;
+  auto t4 = Clock::now();
+  while ((int64_t)out.size() < gen_max) {
+    if (std::find(eos.begin(), eos.end(), tok) != eos.end()) { reason = "eos"; break; }
+    out.push_back(tok);
+    if (rs_n > 0 && (int64_t)out.size() >= rs_n) {
+      std::vector<int64_t> g(out.end() - rs_n, out.end());
+      auto& v = seen[g];
+      v.push_back(out.size() - (size_t)rs_n);
+      if ((int64_t)v.size() == rs_k) { out.resize(v[1]); reason = "repeticion"; break; }
+    }
+    if ((int64_t)out.size() == gen_max) break;
+    auto E1 = embed(&tok, 1);
+    int64_t pos3[3] = {p, p, p};
+    tok = dec_run(dec, st, E1.GetTensorData<float>(), 1, total, pos3);
+    total++; p++;
+  }
+  double td = ms_since(t4);
+  std::ostringstream toks;
+  for (size_t i = 0; i < out.size(); i++) toks << (i ? "," : "") << out[i];
+  std::printf("{\"mode\":\"run\",\"case_mode\":\"%s\",\"variant\":\"%s\",\"threads\":%d,\"tokens\":[%s],\"stop_reason\":\"%s\","
+              "\"t_load_ms\":%.1f,\"t_image_ms\":%.1f,\"t_audio_ms\":%.1f,\"t_prefill_ms\":%.1f,\"ttft_ms\":%.1f,"
+              "\"decode_tok_s\":%.2f,\"prefill_tokens\":%lld,\"rss_peak_mb\":%.1f,\"device\":%s}\n",
+              m.name.c_str(), var.c_str(), th, toks.str().c_str(), reason.c_str(), t_load, ti, ta, tp, ttft,
+              out.size() > 1 ? (out.size() - 1) / (td / 1000.0) : 0.0, (long long)m.S, rss_peak_mb(), device_json().c_str());
+  std::fflush(stdout);
+}
+
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: %s pipeline|decoder|encoders --clave valor ...\n", argv[0]);
+    std::fprintf(stderr, "uso: %s pipeline|decoder|encoders|run --clave valor ...\n", argv[0]);
     return 2;
   }
   Args a;
@@ -528,6 +636,7 @@ int main(int argc, char** argv) {
     if (mode == "pipeline") pipeline(a);
     else if (mode == "decoder") decoder_bench(a);
     else if (mode == "encoders") encoders_bench(a);
+    else if (mode == "run") run_one(a);
     else { std::fprintf(stderr, "modo desconocido: %s\n", mode.c_str()); return 2; }
   } catch (const std::exception& e) {
     std::fprintf(stderr, "ERROR: %s\n", e.what());

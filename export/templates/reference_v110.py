@@ -11,7 +11,7 @@ Uso:
   python reference.py --check golden/                 # paridad contra los casos dorados (código de salida 0 = OK)
   python reference.py --describe foto.png              # modo Describir (requiere Pillow solo para leer la imagen)
   python reference.py --ask foto.png pregunta.wav      # modo Preguntar (WAV PCM de 16 bits, mono, 16 kHz)
-  Opciones: --variant q8|q4 (por defecto q8), --models DIR (por defecto, la carpeta de este archivo),
+  Opciones: --variant q4|q8 (por defecto q4), --models DIR (por defecto, la carpeta de este archivo),
             --threads N, --max-new-tokens N
 
 Archivos que lee (todos en --models): onnx/<variante>/{image_encoder,audio_encoder,embed_tokens,decoder}.onnx
@@ -20,12 +20,16 @@ Archivos que lee (todos en --models): onnx/<variante>/{image_encoder,audio_encod
 import argparse
 import json
 import os
-import resource
 import sys
 import time
 import wave
 
 import numpy as np
+
+try:  # RSS pico: `resource` solo existe en Linux y macOS; en Windows se omite la métrica
+    import resource
+except ImportError:
+    resource = None
 import onnxruntime as ort
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,7 +110,7 @@ class Utf8Stream:
 # Motor
 # ----------------------------------------------------------------------------------------------------------
 class TinyOmni:
-    def __init__(self, models_dir=HERE, threads=4, variant="q8"):
+    def __init__(self, models_dir=HERE, threads=4, variant="q4"):
         self.dir = models_dir
         self.variant = variant
         with open(os.path.join(models_dir, "prompts.json"), encoding="utf-8") as f:
@@ -308,7 +312,8 @@ class TinyOmni:
         if stream:
             print(out.flush())
         tm["t_total_ms"] = (time.perf_counter() - t0) * 1e3
-        tm["rss_peak_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        if resource is not None:
+            tm["rss_peak_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024)
         return {"tokens": toks, "text": self.detok.decode(toks), "first_logits": first, "image_features": img,
                 "audio_features": aud, "inputs_embeds": e, "position_ids": pos, "timings": tm, "stop_reason": reason,
                 "trace": self.last_trace}
@@ -410,7 +415,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--models", default=HERE)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--variant", default="q8", choices=["q8", "q4"])
+    ap.add_argument("--variant", default="q4", choices=["q4", "q8"])
     ap.add_argument("--max-new-tokens", type=int, default=None)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", metavar="GOLDEN_DIR")

@@ -13,6 +13,7 @@
 #include <onnxruntime_cxx_api.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -196,6 +197,8 @@ struct Dec {
 struct Step { int64_t token; };
 
 // corre el decoder; reemplaza el estado con los present_* (sin copias) y devuelve el argmax
+static int64_t g_last_logits_argmax = -1;  // índice argmax de `logits` del último run (para la traza de paridad)
+
 static int64_t dec_run(Dec& d, std::vector<Ort::Value>& inputs, const float* emb, int64_t S, int64_t past_len,
                        const int64_t* pos /*3*S*/) {
   auto mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
@@ -209,13 +212,16 @@ static int64_t dec_run(Dec& d, std::vector<Ort::Value>& inputs, const float* emb
   for (auto& n : d.out_names) out_c.push_back(n.c_str());
   auto outs = d.s.Run(Ort::RunOptions{nullptr}, in_c.data(), inputs.data(), inputs.size(), out_c.data(), out_c.size());
   int64_t tok;
-  if (d.next_tok_idx >= 0) {
-    tok = outs[d.next_tok_idx].GetTensorData<int64_t>()[0];
-  } else {
+  {
     auto& L = outs[d.logits_idx];
     size_t V = L.GetTensorTypeAndShapeInfo().GetElementCount();
     const float* p = L.GetTensorData<float>();
-    tok = (int64_t)(std::max_element(p, p + V) - p);
+    g_last_logits_argmax = (int64_t)(std::max_element(p, p + V) - p);
+  }
+  if (d.next_tok_idx >= 0) {
+    tok = outs[d.next_tok_idx].GetTensorData<int64_t>()[0];
+  } else {
+    tok = g_last_logits_argmax;
   }
   for (size_t o = 0; o < outs.size(); o++)
     if (d.past_slot_of_out[o] >= 0) inputs[d.past_slot_of_out[o]] = std::move(outs[o]);
@@ -230,7 +236,7 @@ static void pipeline(const Args& a) {
   std::string dir = M + "/onnx/" + var + "/";
   std::string dec_path = a.get("decoder", dir + "decoder.onnx");
   int reps = std::stoi(a.get("reps", "5")), warm = std::stoi(a.get("warmup", "2")), spin = std::stoi(a.get("spin", "-1"));
-  int max_new = std::stoi(a.get("max_new_tokens", "200"));
+  int max_new = 200;
   std::map<std::string, Mode> modes;
   {
     std::ifstream f(B + "modes.txt");
@@ -242,6 +248,14 @@ static void pipeline(const Args& a) {
     }
   }
   std::vector<int64_t> eos = read_ints(B + "eos.txt");
+  // generation.txt (v1.1.0): max_new_tokens prefill_chunk ngram count; si no existe, el comportamiento de v1.0.0
+  int64_t gen_max = 200, gen_chunk = 0, rs_n = 0, rs_k = 0;
+  try {
+    auto g = read_ints(B + "generation.txt");
+    if (g.size() == 4) { gen_max = g[0]; gen_chunk = g[1]; rs_n = g[2]; rs_k = g[3]; }
+  } catch (...) {}
+  if (a.kv.count("max_new_tokens")) gen_max = std::stoi(a.get("max_new_tokens"));
+  max_new = (int)gen_max;
   std::vector<std::pair<std::string, std::string>> cases;
   {
     std::ifstream f(B + "cases.txt");
@@ -274,7 +288,16 @@ static void pipeline(const Args& a) {
       std::vector<int64_t> expected;
       try { expected = read_ints(B + "expected_" + var + "_" + c.first + ".txt"); } catch (...) {}
       std::vector<double> T_img, T_aud, T_emb, T_pre, T_ttft, T_dec;
-      std::vector<int64_t> toks;
+      std::vector<int64_t> toks, last_trace, forced_dev;
+      std::vector<std::array<double, 3>> gt;  // traza del golden: argmax, segundo, margen (v1.1.0)
+      double tie_margin = 0;
+      {
+        std::ifstream tf(B + "trace_" + var + "_" + c.first + ".txt");
+        double a1, a2, mm;
+        while (tf >> a1 >> a2 >> mm) gt.push_back({a1, a2, mm});
+        std::ifstream tmf(B + "tie_margin_" + var + ".txt");
+        tmf >> tie_margin;
+      }
       for (int r = 0; r < warm + reps; r++) {
         auto ts = Clock::now();
         int64_t sh_i[4] = {1, 448, 448, 3};
@@ -285,7 +308,7 @@ static void pipeline(const Args& a) {
         std::vector<Ort::Value> fa;
         if (ask) {
           auto t1 = Clock::now();
-          int64_t sh_a[2] = {1, 480000};
+          int64_t sh_a[2] = {1, (int64_t)(pcm.data.size() / 4)};
           auto va = Ort::Value::CreateTensor<float>(mem, (float*)pcm.data.data(), pcm.data.size() / 4, sh_a, 2);
           fa = s_aud.Run(Ort::RunOptions{nullptr}, n_aud_in, &va, 1, n_aud_out, 1);
           ta = ms_since(t1);
@@ -298,38 +321,96 @@ static void pipeline(const Args& a) {
         double te = ms_since(t2);
         auto st = dec.zero_state();
         auto t3 = Clock::now();
-        int64_t tok = dec_run(dec, st, e, m.S, 0, m.pos.data());
+        int64_t tok = 0;
+        {
+          int64_t ch = gen_chunk > 0 ? gen_chunk : m.S, done = 0;
+          std::vector<int64_t> posc;
+          while (done < m.S) {
+            int64_t c = std::min<int64_t>(ch, m.S - done);
+            posc.assign((size_t)(3 * c), 0);
+            for (int k = 0; k < 3; k++)
+              for (int64_t i = 0; i < c; i++) posc[(size_t)(k * c + i)] = m.pos[(size_t)(k * m.S + done + i)];
+            tok = dec_run(dec, st, e + done * 1024, c, done, posc.data());
+            done += c;
+          }
+        }
         double tp = ms_since(t3);
         double ttft = ms_since(ts);
-        std::vector<int64_t> out;
+        std::vector<int64_t> out, dev_trace;
+        dev_trace.push_back(g_last_logits_argmax);
         int64_t total = m.S, p = m.next_pos;
         auto t4 = Clock::now();
+        std::map<std::vector<int64_t>, std::vector<size_t>> seen;
         while ((int)out.size() < max_new && std::find(eos.begin(), eos.end(), tok) == eos.end()) {
           out.push_back(tok);
+          if (rs_n > 0 && (int64_t)out.size() >= rs_n) {
+            std::vector<int64_t> g(out.end() - rs_n, out.end());
+            auto& v = seen[g];
+            v.push_back(out.size() - (size_t)rs_n);
+            if ((int64_t)v.size() == rs_k) { out.resize(v[1]); break; }
+          }
           if ((int)out.size() == max_new) break;
           auto E1 = embed(&tok, 1);
           int64_t pos3[3] = {p, p, p};
           tok = dec_run(dec, st, E1.GetTensorData<float>(), 1, total, pos3);
+          if (dev_trace.size() < 32) dev_trace.push_back(g_last_logits_argmax);
           total++; p++;
         }
         double td = ms_since(t4);
+        if (r == warm + reps - 1 && !gt.empty() && !expected.empty()) {
+          // paridad con teacher forcing: se alimentan los tokens del golden y se registra el argmax de cada paso
+          auto st2 = dec.zero_state();
+          int64_t ch = gen_chunk > 0 ? gen_chunk : m.S, done = 0;
+          std::vector<int64_t> posc;
+          while (done < m.S) {
+            int64_t cc = std::min<int64_t>(ch, m.S - done);
+            posc.assign((size_t)(3 * cc), 0);
+            for (int k = 0; k < 3; k++)
+              for (int64_t i = 0; i < cc; i++) posc[(size_t)(k * cc + i)] = m.pos[(size_t)(k * m.S + done + i)];
+            dec_run(dec, st2, e + done * 1024, cc, done, posc.data());
+            done += cc;
+          }
+          forced_dev.assign(1, g_last_logits_argmax);
+          int64_t total2 = m.S, p2 = m.next_pos;
+          for (size_t k = 0; k < expected.size() && forced_dev.size() < gt.size(); k++) {
+            auto Ek = embed(&expected[k], 1);
+            int64_t pos3b[3] = {p2, p2, p2};
+            dec_run(dec, st2, Ek.GetTensorData<float>(), 1, total2, pos3b);
+            forced_dev.push_back(g_last_logits_argmax);
+            total2++; p2++;
+          }
+        }
         if (r >= warm) {
           T_img.push_back(ti); T_aud.push_back(ta); T_emb.push_back(te); T_pre.push_back(tp); T_ttft.push_back(ttft);
           T_dec.push_back(out.size() > 1 ? (out.size() - 1) / (td / 1000.0) : 0.0);
           toks = out;
+          last_trace = dev_trace;
         }
       }
       size_t n = std::min<size_t>(32, std::min(toks.size(), expected.size()));
       bool eq32 = !expected.empty() && std::equal(toks.begin(), toks.begin() + n, expected.begin()) &&
                   (toks.size() >= 32 || toks.size() == expected.size());
+      // criterio v1.1.0: con teacher forcing, en cada paso el argmax coincide con el del golden, o con su segundo
+      // candidato cuando el margen del golden es menor que tie_margin (casi empate)
+      long long steps_ok = -1, steps_n = -1, ties = 0;
+      if (!gt.empty() && !forced_dev.empty()) {
+        steps_ok = 0;
+        steps_n = (long long)std::min(gt.size(), forced_dev.size());
+        for (long long k = 0; k < steps_n; k++) {
+          if ((double)forced_dev[k] == gt[k][0]) steps_ok++;
+          else if ((double)forced_dev[k] == gt[k][1] && gt[k][2] < tie_margin) { steps_ok++; ties++; }
+        }
+      }
+      bool forced_ok = steps_n > 0 && steps_ok == steps_n;
       std::printf("{\"mode\":\"pipeline\",\"tag\":\"%s\",\"variant\":\"%s\",\"decoder\":\"%s\",\"case\":\"%s\",\"case_mode\":\"%s\","
                   "\"threads\":%d,\"spin\":%d,\"t_load_ms\":%.1f,\"t_image_ms\":%s,\"t_audio_ms\":%s,\"t_embed_ms\":%s,"
                   "\"t_prefill_ms\":%s,\"ttft_ms\":%s,\"decode_tok_s\":%s,\"prefill_tokens\":%lld,\"decode_tokens\":%zu,"
-                  "\"tokens32_equal_golden\":%s,\"rss_peak_mb\":%.1f,\"device\":%s}\n",
+                  "\"tokens32_equal_golden\":%s,\"forced_ok\":%s,\"forced_steps_ok\":%lld,\"forced_steps\":%lld,\"forced_ties\":%lld,"
+                  "\"rss_peak_mb\":%.1f,\"device\":%s}\n",
                   a.get("tag").c_str(), var.c_str(), dec_path.c_str(), c.first.c_str(), c.second.c_str(), th, spin, t_load,
                   js(stat(T_img)).c_str(), js(stat(T_aud)).c_str(), js(stat(T_emb)).c_str(), js(stat(T_pre)).c_str(),
                   js(stat(T_ttft)).c_str(), js(stat(T_dec)).c_str(), (long long)m.S, toks.size(), eq32 ? "true" : "false",
-                  rss_peak_mb(), dev.c_str());
+                  forced_ok ? "true" : "false", steps_ok, steps_n, ties, rss_peak_mb(), dev.c_str());
       std::fflush(stdout);
     }
   }

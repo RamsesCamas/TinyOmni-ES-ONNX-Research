@@ -82,6 +82,7 @@ def main():
                          "--max-new-tokens", "64", "--repetition-stop", "4,3", "--prefill-chunk", "256"], env=env, check=True)
     if not a.skip_golden:
         subprocess.run(py + [str(ROOT / "export" / "42_make_golden.py")], env=env, check=True)
+        shutil.copyfile(ROOT / "export" / "templates" / "golden_README_v110.md", out / "golden" / "README.md")
         subprocess.run(py + [str(ROOT / "export" / "43_io_contract.py")], env=env, check=True)
     subprocess.run(py + [str(ROOT / "export" / "44_manifest.py"), "--default-variant", a.default_variant,
                          "--version", a.name.lstrip("v")], env=env, check=True)

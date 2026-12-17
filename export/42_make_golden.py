@@ -131,10 +131,13 @@ def main():
             exp = {"tokens": base["tokens"], "text": base["text"], "tokens_32": base["tokens"][:32],
                    "top5_first_step": top5, "top5_first_step_logits": [float(fl[i]) for i in top5],
                    "prefill_tokens": base["timings"]["prefill_tokens"], "variant": variant,
+                   **({"trace_32": base["trace"], "stop_reason": base["stop_reason"]} if "trace" in base else {}),
                    "onnxruntime": ort.__version__, "threads": 4}
             (od / "expected.json").write_text(json.dumps(exp, ensure_ascii=False, indent=1))
             log.append(f"- {variant}/{c['id']}: «{base['text']}» (32 tokens iguales en {tok_agree[c['id']]} configuraciones)")
         tol = {k + "_max_abs": max(10 * v, 1e-4) for k, v in maxdiff.items()}
+        if "trace" in runs[(4, "ALL", cases[0]["id"])]:
+            tol["tie_margin"] = 0.5  # [propuesto] divergencias aceptadas solo en casi empates del golden (bitacora/11)
         tol.update({"parity_tokens": 32, "min_cases_ok": 4,
                     "metodo": "10 × máx. |Δ| observada entre hilos {1,4,6} × optimización {ALL,BASIC} en x86 (ORT "
                               f"{ort.__version__}), con piso de 1e-4. Pendiente de confirmar en ARM (RPi 5).",

@@ -39,7 +39,7 @@ def live():
         elif m == "pipeline":
             print(f"   {r['tag']}: {r['case']} TTFT={med(r['ttft_ms']):.0f} ms (img {med(r['t_image_ms']):.0f}, aud "
                   f"{med(r['t_audio_ms']):.0f}, prefill {med(r['t_prefill_ms']):.0f}) decode={med(r['decode_tok_s']):.1f} tok/s "
-                  f"golden32={r['tokens32_equal_golden']} RSS={r['rss_peak_mb']:.0f} MB")
+                  f"golden32={r['tokens32_equal_golden']} forzado={r.get('forced_ok', '-')} RSS={r['rss_peak_mb']:.0f} MB")
 
 
 def tables(paths):
@@ -65,12 +65,14 @@ def tables(paths):
     pip = [r for r in rows if r.get("mode") == "pipeline"]
     if pip:
         out += ["## Pipeline sobre golden", "",
-                "| Etiqueta | Caso | Hilos | image ms | audio ms | prefill (tokens) ms | TTFT ms | Decode tok/s | 32 tokens = golden | RSS MB |",
-                "|---|---|---|---|---|---|---|---|---|---|"]
+                "| Etiqueta | Caso | Hilos | image ms | audio ms | prefill (tokens) ms | TTFT ms | Decode tok/s | 32 tokens = golden | paridad forzada | RSS MB |",
+                "|---|---|---|---|---|---|---|---|---|---|---|"]
         for r in pip:
             out.append(f"| {r['tag']} | {r['case']} | {r['threads']} | {med(r['t_image_ms']):.0f} | {med(r['t_audio_ms']):.0f} | "
                        f"({r['prefill_tokens']}) {med(r['t_prefill_ms']):.0f} | **{med(r['ttft_ms']):.0f}** | "
-                       f"**{med(r['decode_tok_s']):.1f}** | {r['tokens32_equal_golden']} | {r['rss_peak_mb']:.0f} |")
+                       f"**{med(r['decode_tok_s']):.1f}** | {r['tokens32_equal_golden']} | "
+                       f"{(str(r.get('forced_steps_ok')) + '/' + str(r.get('forced_steps'))) if r.get('forced_steps', -1) >= 0 else '—'} | "
+                       f"{r['rss_peak_mb']:.0f} |")
         out.append("")
     th = [r for r in rows if r.get("mode") == "thermal"]
     if th:

@@ -24,6 +24,11 @@ with open(os.path.join(out, "modes.txt"), "w") as f:
         open(os.path.join(out, f"ids_{name}.txt"), "w").write(" ".join(map(str, m["input_ids"])) + "\n")
         open(os.path.join(out, f"pos_{name}.txt"), "w").write("\n".join(" ".join(map(str, r)) for r in m["position_ids"]) + "\n")
 open(os.path.join(out, "eos.txt"), "w").write(" ".join(map(str, P["eos_token_ids"])) + "\n")
+# generation.txt: max_new_tokens prefill_chunk ngram count (v1.0.0: 200 0 0 0)
+G = P.get("generation") or {}
+rs = G.get("repetition_stop") or {}
+open(os.path.join(out, "generation.txt"), "w").write(
+    f"{G.get('max_new_tokens', P.get('max_new_tokens', 200))} {G.get('prefill_chunk', 0)} {rs.get('ngram', 0)} {rs.get('count', 0)}\n")
 cases = json.load(open(os.path.join(models, "golden", "cases.json")))
 open(os.path.join(out, "cases.txt"), "w").write("".join(f"{c['id']} {c['mode']}\n" for c in cases))
 for v in os.listdir(os.path.join(models, "golden")):
@@ -33,6 +38,13 @@ for v in os.listdir(os.path.join(models, "golden")):
     for c in cases:
         e = os.path.join(vdir, c["id"], "expected.json")
         if os.path.exists(e):
-            toks = json.load(open(e))["tokens"]
+            ex = json.load(open(e))
+            toks = ex["tokens"]
             open(os.path.join(out, f"expected_{v}_{c['id']}.txt"), "w").write(" ".join(map(str, toks)) + "\n")
+            if "trace_32" in ex:  # v1.1.0: (argmax, segundo, margen) por paso, para la paridad tolerante a empates
+                open(os.path.join(out, f"trace_{v}_{c['id']}.txt"), "w").write(
+                    "".join(f"{a} {b} {m:.6f}\n" for a, b, m in ex["trace_32"]))
+    tf = os.path.join(vdir, "tolerances.json")
+    if os.path.exists(tf) and "tie_margin" in json.load(open(tf)):
+        open(os.path.join(out, f"tie_margin_{v}.txt"), "w").write(f"{json.load(open(tf))['tie_margin']}\n")
 print("bench_data listo en", out)

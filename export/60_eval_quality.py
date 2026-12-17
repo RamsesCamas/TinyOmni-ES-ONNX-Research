@@ -220,9 +220,22 @@ class Engine(reference.TinyOmni):
 
 
 def kl(logp_pt16, logp_onnx):
+    """KL(PyTorch ‖ ONNX) del siguiente token. Si el decoder tiene vocabulario podado (logits −1e30 fuera del
+    subconjunto), la KL se calcula sobre el subconjunto, renormalizando PyTorch en él; la masa de PyTorch fuera del
+    subconjunto se reporta aparte (kl_masa_fuera)."""
     lp = logp_pt16.astype(np.float64)
     lp = lp - np.log(np.exp(lp).sum())
+    inside = logp_onnx > -1e20
+    if not inside.all():
+        p_in = np.exp(lp[inside]).sum()
+        kl.masa_fuera.append(float(1 - p_in))
+        lp = lp[inside] - np.log(p_in)
+        lo = logp_onnx[inside]
+        return float((np.exp(lp) * (lp - lo)).sum())
     return float((np.exp(lp) * (lp - logp_onnx)).sum())
+
+
+kl.masa_fuera = []
 
 
 def bootstrap_ci(x, n=2000, seed=0):
@@ -273,6 +286,11 @@ def main():
                                          ensure_ascii=False) + "\n")
             res[f"vizwiz_{mode}"] = {"n": n, "eq32": eq, "top1": top1, "kl_mean": float(np.mean(kls)),
                                      "kl_p95": float(np.percentile(kls, 95))}
+            if kl.masa_fuera:
+                res[f"vizwiz_{mode}"].update({"kl_sobre_subconjunto": True,
+                                              "masa_pytorch_fuera_media": float(np.mean(kl.masa_fuera)),
+                                              "masa_pytorch_fuera_max": float(np.max(kl.masa_fuera))})
+                kl.masa_fuera.clear()
             print(a.name, mode, res[f"vizwiz_{mode}"], flush=True)
 
     if "xm" in sets:

@@ -23,10 +23,20 @@ El greedy es determinista: aplicar el freno equivale a truncar la salida ya gene
 
 Con el freno puesto, ninguna salida pasa de 48 tokens: los topes de 64 y 48 no cambian nada adicional.
 
+### Efecto sobre el WER (transcripción, 100 clips; `mediciones/h11_wer_con_freno.md`)
+| Variante | WER sin freno | WER con freno | Salidas frenadas |
+|---|---|---|---|
+| q8 v1.0.0 | 19.31 % | 19.31 % | 0 |
+| GPTQ (encoders de q8) | 19.61 % | 19.61 % | 0 |
+| GPTQ + 8 bits sensibles (`mixL`) | **31.71 %** | **19.72 %** | 1 |
+
+Un solo bucle («la casa de la ciudad de la ciudad de la ciudad…», 128 tokens) sumaba +12 pp de WER a una variante cuya transcripción es, por lo demás, igual de buena. Sin el freno, las métricas de una variante dependen de si le toca o no un bucle, y una comparación entre variantes puede decidirse por ruido.
+
 ## Lectura
 1. **El freno ahorra un tercio de todo el decode en este conjunto sin costo de calidad.** Los 4 bucles se comían ≈ 750 de los ≈ 2300 tokens.
 2. Acota el peor caso de latencia: el tiempo total de una respuesta deja de depender de si el modelo entra o no en un bucle.
 3. Un tope de `max_new_tokens = 64` (C2, hoy 200) no cambia ninguna salida de este conjunto y sirve de seguro adicional.
+4. **El freno también estabiliza la evaluación:** los bucles son raros y aleatorios entre variantes, y sin freno dominan el WER de quien los sufre.
 
 ## Decisión (pendiente: punto de control A)
 Recomendación: freno de repeticiones (4-grama × 3) + `max_new_tokens = 64` en `reference.py`, `prompts.json` y el contrato de v1.1.0. Cambia las salidas en los casos de bucle (las mejora), así que lo aprueba Ramsés.

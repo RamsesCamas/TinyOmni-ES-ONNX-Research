@@ -75,7 +75,12 @@ Pareado contra q8 v1.0.0: GPTQ Δ −0.005 (−0.027, +0.017); RTN Δ −0.016 (
 1. **El decoder q4 GPTQ no se distingue de PyTorch ni de q8 en las métricas de la tesis** (keyword overlap y WER), con el tamaño y el formato de q4. Su KL (~0.04) es 2.5–3 veces menor que la de RTN.
 2. **La pérdida del paquete q4 v1.0.0 venía sobre todo del ViT q4 de onnx-community** (−0.026 de keyword overlap), no del decoder RTN (−0.012). La variante de ViT debe elegirse con la ronda A en ARM (fp16, fp32, w8 o w8 + int8). El ViT q4 de onnx-community queda descartado.
 3. **La coincidencia exacta de 32 tokens no sirve como criterio para 4 bits:** ninguna receta de 4 bits pasa de 9/50, aunque la calidad medida sea igual a la de PyTorch. Mide fidelidad numérica, no calidad. El criterio `[propuesto]` del SPEC («32 tokens idénticos ≥ q8 − 2») era demasiado estricto. Se propone sustituirlo por keyword overlap y WER, con la KL como métrica secundaria. Lo decide Ramsés.
-4. La precisión mixta sobre GPTQ (551 MB) reduce la KL a 0.022, pero las métricas de la tesis ya no dejan margen para detectar la mejora. Su evaluación completa está en curso.
+4. **Precisión mixta sobre GPTQ (`mixL`, 551 MB, +13 % de bytes por token):**
+   - KL de 0.025 (Describir) y 0.023 (Preguntar), ≈ 40 % menos que GPTQ solo; concordancia en Preguntar de 9/50 contra 4/50.
+   - Keyword overlap de 0.2678, igual dentro del ruido.
+   - WER de 31.7 % sin freno, por un único bucle; 19.7 % con el freno de H11.
+   - Conclusión: mejora la fidelidad numérica, pero no las métricas de la tesis. Queda como opción, no como variante por defecto.
+5. **GPTQ + poda de vocabulario (H6, 410 MB):** keyword overlap de 0.2719 (contra 0.2704 sin poda), mismos tokens en VizWiz (9/50 y 4/50) y mismo top-1. La poda no cambia nada medible.
 
 ## Amenazas a la validez
 - La KL de calibración usa 20 casos de VizWiz-val, que también forman parte del conjunto de evaluación completo. Las finalistas se juzgan por la evaluación completa (VizWiz, XM3600 y WER), no por la KL. La calibración de GPTQ no usa ninguna imagen de evaluación.

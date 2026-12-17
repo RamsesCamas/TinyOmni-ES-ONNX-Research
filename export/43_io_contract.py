@@ -248,7 +248,10 @@ def main():
         "1. Abre los 4 `.onnx` en Netron y compara los nombres y formas con este documento.",
         f"2. Corre `python reference.py --check golden/ --variant {VARS[-1] if not G else 'q4'}` en tu PC: debe decir `5/5 casos OK`.",
         ("3. En Android, carga `golden/inputs/<id>/`, ejecuta cada etapa y compara contra `golden/<variante>/<id>/` con las "
-         "tolerancias de `golden/<variante>/tolerances.json`. Criterio del plan: 32 tokens idénticos en al menos 4 de 5 casos."
+         "tolerancias de `golden/<variante>/tolerances.json`. **Paridad del decoder con teacher forcing:** alimenta al decoder "
+         "los tokens de `expected.json` (no los tuyos) y, en cada paso k, el argmax de `logits` debe ser `trace_32[k][0]`; "
+         "solo se acepta `trace_32[k][1]` si `trace_32[k][2] < tie_margin` (casi empate). Un caso pasa si pasan todos sus pasos "
+         "y sus encoders están en tolerancia; el paquete pasa con ≥ 4 de 5 casos (`bitacora/11_paridad_tolerante.md`)."
          if G else
          "3. En Android, carga `golden/inputs/<id>/`, ejecuta cada etapa y compara contra `golden/q8/<id>/` con las tolerancias "
          "de `golden/q8/tolerances.json`. Criterio del plan: 32 tokens idénticos en al menos 4 de 5 casos."),

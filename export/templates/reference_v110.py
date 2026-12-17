@@ -211,6 +211,16 @@ class TinyOmni:
             timings["prefill_tokens"] = S
         first_logits = outs["logits"][0, -1].copy()
         nt = lambda o: int(o["next_token"].reshape(-1)[0]) if "next_token" in o else int(np.argmax(o["logits"][0, -1]))  # noqa: E731
+        trace = []  # por paso: (argmax, segundo, margen) en el índice de `logits`; para la paridad tolerante a empates
+
+        def note(o):
+            if len(trace) < 32:
+                lg = o["logits"][0, -1]
+                i2, i1 = np.argpartition(lg, -2)[-2:]
+                if lg[i2] > lg[i1]:
+                    i1, i2 = i2, i1
+                trace.append((int(i1), int(i2), float(lg[i1] - lg[i2])))
+        note(outs)
         tok = nt(outs)
         tokens, total, pos, seen, reason = [], S, next_position, {}, "max_new_tokens"
         t1 = time.perf_counter()
@@ -238,13 +248,46 @@ class TinyOmni:
                 if k.startswith("present"):
                     state[self._past_name(k)] = v
             pos += 1
+            note(outs)
             tok = nt(outs)
         if timings is not None:
             dt = time.perf_counter() - t1
             timings["decode_tokens"] = len(tokens)
             timings["decode_tok_s"] = (len(tokens) - 1) / dt if len(tokens) > 1 and dt > 0 else 0.0
             timings["stop_reason"] = reason
+        self.last_trace = trace
         return tokens, first_logits, reason
+
+    def forced_argmax(self, inputs_embeds, position_ids, next_position, forced):
+        """Teacher forcing para la paridad: alimenta los tokens `forced` (los del golden) y devuelve, en cada paso,
+        el índice argmax de `logits` (len(forced) + 1 pasos). Mismo prefill por bloques que generate()."""
+        gen = self.prompts.get("generation", {})
+        state = self._zero_state()
+        S = inputs_embeds.shape[1]
+        chunk = gen.get("prefill_chunk") or S
+        e32 = inputs_embeds.astype(np.float32)
+        done = 0
+        while done < S:
+            c = min(chunk, S - done)
+            outs = dict(zip(self.dec_outputs, self.s_dec.run(None, {
+                "inputs_embeds": e32[:, done:done + c], "position_ids": position_ids[:, :, done:done + c],
+                "attention_mask": np.ones((1, done + c), dtype=np.int64), **state})))
+            for k, v in outs.items():
+                if k.startswith("present"):
+                    state[self._past_name(k)] = v
+            done += c
+        res, total, pos = [int(np.argmax(outs["logits"][0, -1]))], S, next_position
+        for t in forced:
+            total += 1
+            outs = dict(zip(self.dec_outputs, self.s_dec.run(None, {
+                "inputs_embeds": self.embed([t]), "attention_mask": np.ones((1, total), dtype=np.int64),
+                "position_ids": np.full((3, 1, 1), pos, dtype=np.int64), **state})))
+            for k, v in outs.items():
+                if k.startswith("present"):
+                    state[self._past_name(k)] = v
+            pos += 1
+            res.append(int(np.argmax(outs["logits"][0, -1])))
+        return res
 
     def run(self, mode, image_u8, pcm=None, max_new_tokens=None, stream=False):
         tm = {}
@@ -267,7 +310,8 @@ class TinyOmni:
         tm["t_total_ms"] = (time.perf_counter() - t0) * 1e3
         tm["rss_peak_mb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
         return {"tokens": toks, "text": self.detok.decode(toks), "first_logits": first, "image_features": img,
-                "audio_features": aud, "inputs_embeds": e, "position_ids": pos, "timings": tm, "stop_reason": reason}
+                "audio_features": aud, "inputs_embeds": e, "position_ids": pos, "timings": tm, "stop_reason": reason,
+                "trace": self.last_trace}
 
 
 # ----------------------------------------------------------------------------------------------------------
@@ -326,10 +370,30 @@ def check(engine, golden_dir):
             exp = json.load(f)
         n = tol["parity_tokens"]
         res["tokens_equal"] = r["tokens"][:n] == exp["tokens"][:n]
+        res["tie_accepted"] = False
+        if "trace_32" in exp and "tie_margin" in tol:
+            # Paridad con teacher forcing (v1.1.0): se alimentan los tokens del golden y en CADA paso el argmax de
+            # `logits` debe coincidir con el del golden; solo se perdona elegir el segundo candidato del golden en
+            # pasos donde su margen era menor que tie_margin (casi empate). Así un volteo legítimo no oculta los pasos
+            # siguientes.
+            trace = exp["trace_32"]
+            e_, pos_, nxt_ = engine.assemble(c["mode"], r["image_features"], r["audio_features"])
+            dev = engine.forced_argmax(e_, pos_, nxt_, exp["tokens"][:len(trace) - 1])
+            steps_ok, ties = 0, []
+            for k, (g1, g2, gm) in enumerate(trace[:len(dev)]):
+                if dev[k] == g1:
+                    steps_ok += 1
+                elif dev[k] == g2 and gm < tol["tie_margin"]:
+                    steps_ok += 1
+                    ties.append(k)
+            res["forced_steps_ok"] = f"{steps_ok}/{min(len(trace), len(dev))}"
+            res["forced_ties"] = ties
+            res["tie_accepted"] = steps_ok == min(len(trace), len(dev)) and not res["tokens_equal"]
+            res["forced_ok"] = steps_ok == min(len(trace), len(dev))
         res["top5_first_step"] = [int(i) for i in np.argsort(-r["first_logits"])[:5]]  # índices de `logits` del grafo
         res["top5_equal"] = res["top5_first_step"] == exp["top5_first_step"]
         res["stop_reason"] = r["stop_reason"]
-        ok &= res["tokens_equal"]
+        ok &= res.get("forced_ok", res["tokens_equal"])
         res["ok"] = bool(ok)
         res["text"] = r["text"]
         res.update({k: round(v, 1) if isinstance(v, float) else v for k, v in r["timings"].items()})

@@ -9,7 +9,7 @@
 |---|---|---|---|
 | q8 | audio_encoder.onnx | 0.7 | `294c72e235038676…` |
 | q8 | audio_encoder.onnx_data | 126.5 | `2e4d6fd397f986bc…` |
-| q8 | decoder.onnx | 0.9 | `14ca8c8c48c847fd…` |
+| q8 | decoder.onnx | 0.9 | `23fa70dd9b2cbf1d…` |
 | q8 | decoder.onnx_data | 873.1 | `cac05710491a2711…` |
 | q8 | embed_tokens.onnx | 0.0 | `33ab7e101b39950d…` |
 | q8 | embed_tokens.onnx_data | 162.9 | `9210b1d26eb14136…` |

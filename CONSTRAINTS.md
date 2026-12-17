@@ -10,3 +10,5 @@
 | C6 | SPEC.md | Audio fijo `[1,480000]` → 1500 tokens | Decisión 1 del PDF: el recorte sube el WER de 21.24 % a 167.89 % (n=100) | PDF + medición | aprobada (regla del PDF) |
 | C7 | export/28_build_audio_encoder.py | Audio con pesos de 8 bits (MatMulNBits) en vez de int8 dinámico | El int8 dinámico sube el WER a 33.54 %; w8 da 20.73 % | medición; usuario | aprobada |
 | C8 | SPEC.md | Dos paquetes (q8 por defecto, q4 como el PDF); ViT fp16 en q8 | q4 degrada el decoder (1/20) y el ViT (2/10) | medición; usuario | aprobada |
+| C9 | export/42_make_golden.py | Tolerancias = 10 × la variación observada entre hilos {1,4,6} × optimización {ALL,BASIC} en x86, con piso de 1e-4 | El PDF deja la tolerancia al asesor; falta confirmarla en ARM | agente | pendiente (G0 en la RPi) |
+| C10 | export/40_assemble_variants.py | Decoder q8 con accuracy_level=4 (activaciones int8 por bloque en el cómputo) | Sin él: 1.2 tok/s; con él: 28.6 tok/s; concordancia de 16/20 a 13/20 | medición; usuario | aprobada |

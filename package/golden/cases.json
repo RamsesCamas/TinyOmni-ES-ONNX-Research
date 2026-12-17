@@ -1,0 +1,36 @@
+[
+ {
+  "id": "d1_falda",
+  "mode": "describir",
+  "source": "VizWiz VizWiz_val_00000170 (CC BY 4.0)"
+ },
+ {
+  "id": "d2_almohada",
+  "mode": "describir",
+  "source": "VizWiz VizWiz_val_00000057 (CC BY 4.0)"
+ },
+ {
+  "id": "p1_billete",
+  "mode": "preguntar",
+  "source": "VizWiz VizWiz_val_00002311 (CC BY 4.0)",
+  "question_es": "¿De qué denominación es este billete?",
+  "question_tts": "edge-tts es-MX-DaliaNeural",
+  "question_seconds": 3.05
+ },
+ {
+  "id": "p2_playera",
+  "mode": "preguntar",
+  "source": "VizWiz VizWiz_val_00000302 (CC BY 4.0)",
+  "question_es": "¿Qué playera es esta?",
+  "question_tts": "edge-tts es-MX-DaliaNeural",
+  "question_seconds": 2.26
+ },
+ {
+  "id": "p3_laptop",
+  "mode": "preguntar",
+  "source": "VizWiz VizWiz_val_00000203 (CC BY 4.0)",
+  "question_es": "¿Está abierta la pantalla de la laptop?",
+  "question_tts": "edge-tts es-MX-DaliaNeural",
+  "question_seconds": 3.07
+ }
+]

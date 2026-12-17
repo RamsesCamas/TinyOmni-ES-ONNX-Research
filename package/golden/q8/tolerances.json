@@ -1,0 +1,13 @@
+{
+ "image_features_max_abs": 0.1578962802886963,
+ "audio_features_max_abs": 0.0013953447341918945,
+ "inputs_embeds_max_abs": 0.1578962802886963,
+ "parity_tokens": 32,
+ "min_cases_ok": 4,
+ "metodo": "10 × máx. |Δ| observada entre hilos {1,4,6} × optimización {ALL,BASIC} en x86 (ORT 1.32.0), con piso de 1e-4. Pendiente de confirmar en ARM (RPi 5).",
+ "observado_max_abs": {
+  "image_features": 0.01578962802886963,
+  "audio_features": 0.00013953447341918945,
+  "inputs_embeds": 0.01578962802886963
+ }
+}

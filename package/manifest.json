@@ -32,8 +32,8 @@
     },
     {
      "path": "onnx/q8/decoder.onnx",
-     "size": 877640,
-     "sha256": "14ca8c8c48c847fd2a36397f8011fa1f1a9aaac9c0dd3e76fce714a555f95104"
+     "size": 881941,
+     "sha256": "23fa70dd9b2cbf1da7f8931dbdbb592fb83ee69db610af59b26027d67db95538"
     },
     {
      "path": "onnx/q8/decoder.onnx_data",
@@ -61,7 +61,7 @@
      "sha256": "83a2b4babd9a146dd28cb925609413422f0ba0f47474c3e4704620f1190fbd25"
     }
    ],
-   "total_bytes": 1389049071
+   "total_bytes": 1389053372
   },
   "q4": {
    "files": [

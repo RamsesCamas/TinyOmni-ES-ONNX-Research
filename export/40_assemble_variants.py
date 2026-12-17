@@ -2,7 +2,7 @@
 
 | Archivo            | q8 (por defecto)                         | q4 (la del PDF)                          |
 |--------------------|------------------------------------------|------------------------------------------|
-| decoder.onnx       | work/decoder_fp32 → MatMulNBits de 8 bits | work/decoder_fp32 → MatMulNBits de 4 bits |
+| decoder.onnx       | work/decoder_fp32 → MatMulNBits de 8 bits, accuracy_level=4 | work/decoder_fp32 → MatMulNBits de 4 bits |
 | image_encoder.onnx | preproceso + vision_encoder_fp16 (oc)    | preproceso + vision_encoder_q4 (oc)      |
 | audio_encoder.onnx | work/audio_fp32 → Whisper con MatMulNBits de 8 bits; proyector fp32 (los dos iguales) |
 | embed_tokens.onnx  | embed_tokens_q4 (oc), igual en los dos                                               |
@@ -26,10 +26,10 @@ from common import OC_ONNX, PKG_ONNX, REPORTS, WORK  # noqa: E402
 m24 = importlib.import_module("24_build_image_and_embed")
 
 
-def quantize(model, bits, exclude=()):
-    algo = DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=False, accuracy_level=None,
+def quantize(model, bits, exclude=(), accuracy_level=None):
+    algo = DefaultWeightOnlyQuantConfig(block_size=32, is_symmetric=False, accuracy_level=accuracy_level,
                                         quant_format=QuantFormat.QOperator, bits=bits)
-    q = MatMulNBitsQuantizer(model, block_size=32, is_symmetric=False, accuracy_level=None, algo_config=algo,
+    q = MatMulNBitsQuantizer(model, block_size=32, is_symmetric=False, accuracy_level=accuracy_level, algo_config=algo,
                              nodes_to_exclude=list(exclude))
     q.process()
     return q.model.model
@@ -72,7 +72,12 @@ def main():
     save(quantize(onnx.load(str(dec32)), 4), PKG_ONNX / "q4" / "decoder.onnx")
     new_sha = sha(PKG_ONNX / "q4" / "decoder.onnx_data")
     log.append(f"- decoder q4 reconstruido; SHA-256 del .onnx_data igual al de 22: {old_sha == new_sha if old_sha else 'sin previo'}")
-    save(quantize(onnx.load(str(dec32)), 8), PKG_ONNX / "q8" / "decoder.onnx")
+    # accuracy_level=4 (cómputo int8 por bloques): sin él, ORT 1.32 no tiene kernel rápido de 8 bits en CPU y el decode
+    # cae a 1.2 tok/s (reports/45, 46). Aprobado por el usuario el 2026-12-17 (CONSTRAINTS C10).
+    qd = quantize(onnx.load(str(dec32)), 8, accuracy_level=4)
+    assert all(any(a.name == "accuracy_level" and a.i == 4 for a in n.attribute)
+               for n in qd.graph.node if n.op_type == "MatMulNBits")
+    save(qd, PKG_ONNX / "q8" / "decoder.onnx")
 
     for v in ("q8", "q4"):  # se carga de nuevo cada vez: save_model convierte el proto en memoria a referencias externas
         save(onnx.load(str(OC_ONNX / "embed_tokens_q4.onnx")), PKG_ONNX / v / "embed_tokens.onnx")

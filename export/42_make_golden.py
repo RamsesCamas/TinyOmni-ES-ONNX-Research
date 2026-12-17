@@ -102,7 +102,9 @@ def main():
                 ind = GOLD / "inputs" / c["id"]
                 img = np.load(ind / "image_u8.npy")
                 pcm = np.load(ind / "pcm.npy") if c["mode"] == "preguntar" else None
-                runs[(t, lvl, c["id"])] = eng.run(c["mode"], img, pcm)
+                # la referencia (4 hilos, ALL) genera completo; las demás solo los 32 tokens que se comparan
+                mnt = None if (t, lvl) == (4, "ALL") else 32
+                runs[(t, lvl, c["id"])] = eng.run(c["mode"], img, pcm, max_new_tokens=mnt)
         # referencia = 4 hilos, ALL (lo que usa la app por defecto)
         maxdiff = {"image_features": 0.0, "audio_features": 0.0, "inputs_embeds": 0.0}
         tok_agree = {}
@@ -138,7 +140,7 @@ def main():
                     "observado_max_abs": maxdiff})
         (vdir / "tolerances.json").write_text(json.dumps(tol, ensure_ascii=False, indent=1))
         log.append(f"- {variant}: variación observada {maxdiff} → tolerancias {{"
-                   + ", ".join(f"{k}: {v:.2e}" for k, v in tol.items() if k.endswith("_max_abs")) + "}")
+                   + ", ".join(f"{k}: {v:.2e}" for k, v in tol.items() if k.endswith("_max_abs") and not isinstance(v, dict)) + "}")
     total = sum(f.stat().st_size for f in GOLD.rglob("*") if f.is_file())
     log.append(f"- tamaño de golden/: {total / 1e6:.1f} MB")
     print("\n".join(log))

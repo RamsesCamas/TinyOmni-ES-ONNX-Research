@@ -8,3 +8,5 @@
   dec_gptq__enc_q8           Δ -0.0052  IC [-0.0272, +0.0169]
   dec_q4rtn_acc4__enc_q8     Δ -0.0160  IC [-0.0421, +0.0121]
   q4_v1.0.0                  Δ -0.0422  IC [-0.0702, -0.0117]
+GPTQ+poda contra PyTorch: media 0.2719  Δ +0.0004  IC [-0.0212, +0.0221]
+GPTQ+poda contra q8 v1.0.0: Δ -0.0038  IC [-0.0268, +0.0201]

@@ -103,7 +103,7 @@ Imágenes de VizWiz-val (fotos tomadas por personas ciegas, que no se usaron en 
 | Variante | Keyword overlap XM3600 (100) | Δ pareado contra PyTorch (IC 95 %) | WER (100 clips) | KL del siguiente token (VizWiz) |
 |---|---|---|---|---|
 | PyTorch fp32 | 0.2715 | — | 21.2 %† | — |
-| **q4 v1.1.0 (GPTQ + poda)** | **0.2719** | +0.000 (≈ −0.02, +0.02) | **19.6 %** | 0.043 / 0.036 |
+| **q4 v1.1.0 (GPTQ + poda)** | **0.2719** | +0.000 (−0.021, +0.022) | **19.6 %** | 0.043 / 0.036 |
 | q8 v1.0.0 | 0.2757 | +0.004 (−0.012, +0.021) | 19.3 % | 0.003 / 0.003 |
 | q4 v1.0.0 (RTN + ViT q4 de onnx-community) | 0.2335 | −0.038 (−0.068, −0.008) | 20.7 % | 0.170 / 0.212 |
 

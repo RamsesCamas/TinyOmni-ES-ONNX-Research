@@ -48,6 +48,7 @@ for c in vit_fp32 vit_w8 vit_w8a4; do
   $B encoders --models $P --variant q8 --graph $C/$c/image_encoder.onnx --threads 4 --reps 3 --warmup 1 --tag enc_$c --out "$OUT"
 done
 $B encoders --models $P --variant q8 --graph $C/aud_w8a4/audio_encoder.onnx --threads 4 --reps 3 --warmup 1 --tag enc_aud_w8a4 --out "$OUT"
+$B encoders --models $P --variant q8 --graph $C/aud10_w8/audio_encoder.onnx --threads 4 --reps 3 --warmup 1 --tag enc_aud10_w8 --out "$OUT"
 cool
 temp pipeline_q8; $B pipeline --models $P --variant q8 --threads 4 --reps 2 --warmup 1 --tag pipeline_q8 --out "$OUT"; cool
 temp pipeline_q4; $B pipeline --models $P --variant q4 --threads 4 --reps 2 --warmup 1 --tag pipeline_q4 --out "$OUT"

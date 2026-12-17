@@ -37,6 +37,7 @@ echo "Dispositivo: $MODEL ($DEV_ABI) · salida: $OUT"
 # ---- núcleos: los N más rápidos según cpuinfo_max_freq, para fijar afinidad
 NCPU=$(adb shell nproc | tr -d '\r')
 FREQS=$(adb shell 'for c in /sys/devices/system/cpu/cpu[0-9]*; do f=$(cat $c/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); echo "${c##*cpu} $f"; done' | tr -d '\r')
+HAS_TASKSET=0; adb shell 'command -v taskset >/dev/null 2>&1' && HAS_TASKSET=1
 mask_top() { echo "$FREQS" | sort -k2,2nr -k1,1nr | head -n "$1" | awk '{m+=2^$1} END {printf "%x", m}'; }
 echo "CPUs: $NCPU · frecuencias máximas: $(echo "$FREQS" | awk '{printf "%s:%s ", $1, $2/1000}')MHz"
 
@@ -64,7 +65,7 @@ RUN() { # etiqueta, afinidad (hex o ""), argumentos…
   local temp; temp=$(adb shell dumpsys battery 2>/dev/null | awk '/temperature/ {print $2/10; exit}' | tr -d '\r')
   echo "{\"mode\":\"thermal\",\"tag\":\"$tag\",\"battery_temp_c\":${temp:-null},\"time\":\"$(date +%FT%T)\"}" >> "$OUT"
   echo "▶ $tag (batería ${temp:-?} °C)"
-  local pre=""; [ -n "$mask" ] && pre="taskset $mask"
+  local pre=""; [ -n "$mask" ] && [ "$HAS_TASKSET" = 1 ] && pre="taskset $mask"
   adb shell "cd $D && LD_LIBRARY_PATH=$D $pre ./tinyomni_bench $* --tag $tag" | tr -d '\r' | tee -a "$OUT" \
     | "$PY" -P "$ROOT/bench/summarize.py" --live
 }
@@ -99,6 +100,7 @@ else
     RUN "enc_$c" "" encoders --models $D/pkg --variant q8 --image $D/cand/$c/image_encoder.onnx --threads 4 --reps 3 --warmup 1
   done
   RUN enc_aud_w8a4 "" encoders --models $D/pkg --variant q8 --audio $D/cand/aud_w8a4/audio_encoder.onnx --threads 4 --reps 3 --warmup 1
+  RUN enc_aud10_w8 "" encoders --models $D/pkg --variant q8 --audio $D/cand/aud10_w8/audio_encoder.onnx --threads 4 --reps 3 --warmup 1
   COOL
   # 5. paquetes completos sobre golden (paridad + TTFT por etapa) = G0 en el teléfono
   RUN pipeline_q8 "" pipeline --models $D/pkg --variant q8 --threads 4 --reps 2 --warmup 1; COOL

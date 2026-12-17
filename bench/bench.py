@@ -142,6 +142,9 @@ def bench_encoders(a, emit):
         for name, feed in (("image_encoder", {"image": img}), ("audio_encoder", {"pcm": pcm})):
             path = a.graph if (a.graph and name in a.graph) else os.path.join(a.models, "onnx", a.variant, name + ".onnx")
             s, t_load = session(path, th, spin=a.spin)
+            if name == "audio_encoder":  # el número de muestras lo fija el grafo (30 s o la candidata de 10 s)
+                n = s.get_inputs()[0].shape[1]
+                feed = {"pcm": pcm[:, :n] if isinstance(n, int) else pcm}
             ts = []
             for rep in range(a.warmup + a.reps):
                 t0 = time.perf_counter()

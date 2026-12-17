@@ -417,8 +417,11 @@ static void encoders_bench(const Args& a) {
           const char* in[] = {"image"}; const char* out[] = {"image_features"};
           s.Run(Ort::RunOptions{nullptr}, in, &v, 1, out, 1);
         } else {
-          int64_t sh[2] = {1, (int64_t)(pcm.data.size() / 4)};
-          auto v = Ort::Value::CreateTensor<float>(mem, (float*)pcm.data.data(), pcm.data.size() / 4, sh, 2);
+          // el número de muestras lo fija el grafo (480000 = 30 s; 160000 en la candidata de 10 s)
+          int64_t n = s.GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape()[1];
+          if (n <= 0 || n > (int64_t)(pcm.data.size() / 4)) n = (int64_t)(pcm.data.size() / 4);
+          int64_t sh[2] = {1, n};
+          auto v = Ort::Value::CreateTensor<float>(mem, (float*)pcm.data.data(), (size_t)n, sh, 2);
           const char* in[] = {"pcm"}; const char* out[] = {"audio_features"};
           s.Run(Ort::RunOptions{nullptr}, in, &v, 1, out, 1);
         }

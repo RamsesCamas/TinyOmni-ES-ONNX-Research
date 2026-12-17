@@ -43,7 +43,7 @@ def live():
 
 
 def tables(paths):
-    rows = [json.loads(l) for p in paths for l in open(p) if l.startswith("{")]
+    rows = [json.loads(l) for p in paths for l in open(p, encoding="utf-8") if l.startswith("{")]
     dev = next((r["device"] for r in rows if "device" in r), {})
     out = [f"# Resumen de mediciones", "", f"Archivos: {', '.join(paths)}", "", f"Dispositivo: `{json.dumps(dev, ensure_ascii=False)}`", ""]
     dec = [r for r in rows if r.get("mode") == "decoder"]

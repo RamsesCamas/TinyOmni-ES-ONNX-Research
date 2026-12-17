@@ -1,0 +1,10 @@
+{
+ "n": 100,
+ "wer_pad": 0.21239837398373984,
+ "wer_trim": 1.6788617886178863,
+ "delta_pp": 146.64634146341464,
+ "tokens_pad": 1500,
+ "tokens_trim_mean": 302.73,
+ "tail_no_constante": 0,
+ "segundos": 332.40234994888306
+}

@@ -1,0 +1,2 @@
+WER primera línea  pad=0.2012  trim=1.2195
+salidas con >1 línea: pad=3 trim=90

@@ -75,6 +75,7 @@ def main():
         copy_graph(PUB / "onnx" / "q8" / "embed_tokens.onnx", d, "embed_tokens")
     shutil.copyfile(PUB / "tokenizer.json", out / "tokenizer.json")
     shutil.copyfile(ROOT / "export" / "templates" / "reference_v110.py", out / "reference.py")
+    shutil.copyfile(ROOT / "export" / "templates" / "README_v110.md", out / "README.md")
     (out / "golden").mkdir()
     shutil.copyfile(PUB / "golden" / "detok_cases.json", out / "golden" / "detok_cases.json")
     env = {**os.environ, "TINYOMNI_PKG": str(out)}

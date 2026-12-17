@@ -1,6 +1,6 @@
 # 10 · Punto de control A: decisiones para v1.1.0
 
-**Fecha:** 2026-12-17 · Estado: **borrador**. Falta la ronda A en ARM (`03_ronda_A_instrucciones.md`), que decide la variante del ViT, los hilos y la variante por defecto.
+**Fecha:** 2026-12-17 · Estado: **decidido** (2026-12-17), salvo lo que depende de ARM (variante del ViT e hilos), que espera la ronda A.
 
 ## Lo que ya se sabe (x86 y calidad)
 | # | Optimización | Efecto medido | ¿Cambia el comportamiento? | Reporte |
@@ -35,3 +35,14 @@
 5. **Criterio de calidad del SPEC:** cambiar «32 tokens idénticos ≥ q8 − 2» (inalcanzable para cualquier 4 bits) por «keyword overlap en XM3600 dentro del IC pareado de PyTorch y WER ≤ q8 + 1 pp», con la KL como métrica secundaria.
 6. **Criterio de paridad de los golden:** paridad con *teacher forcing* y `tie_margin = 0.5` (`11_paridad_tolerante.md`), en vez de «32 tokens idénticos».
 7. **Ronda A en el teléfono:** ya incluye el candidato (`bash bench/run_android.sh`). La necesito para cerrar el ViT, los hilos y las cifras de tok/s y TTFT en ARM.
+
+## Decisión de Ramsés (2026-12-17)
+Se aprobaron las recomendaciones 1–6:
+- ventana de 10 s;
+- freno de repeticiones + `max_new_tokens = 64`;
+- poda español ∪ ASCII;
+- **q4 GPTQ por defecto** (q8 como opción);
+- criterio de calidad por keyword overlap y WER;
+- paridad con *teacher forcing* y `tie_margin = 0.5`.
+
+El ViT y los hilos se deciden con la ronda A.

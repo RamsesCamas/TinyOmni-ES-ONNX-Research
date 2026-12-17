@@ -33,6 +33,6 @@ Convenciones:
 | q4 v1.0.0 | x86 | 37.4 | 1.12 s | 7.89 s | 2/100; keyword overlap 0.233 | 0.84 GB |
 | **v1.1.0-rc q4** (GPTQ + poda + 10 s + freno) | x86 | **52.3** | **1.14 s** | **2.94 s** | 13/100 exactos; keyword overlap **0.272** (PyTorch 0.271) | **0.93 GB** |
 | v1.1.0-rc q8 | x86 | 34.2 | 1.09 s | 2.89 s | (q8) | 1.25 GB |
-| (ronda A) | teléfono de Ramsés | pendiente | | | | |
+| (ronda en ARM) | teléfono de [pasante] (`telefono.py medir`, paquete de la pasantía) | pendiente | | | | |
 
 La concordancia exacta de 32 tokens no sirve para comparar variantes de 4 bits (ver 08); la métrica de calidad de la tesis es el keyword overlap (y el WER).

@@ -1,0 +1,92 @@
+{
+ "q8_v1.0.0/onnx/max200": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2289,
+  "tokens_totales_despues": 1535,
+  "ahorro_tokens_pct": 32.9,
+  "kw_antes": 0.27569443138560784,
+  "kw_despues": 0.27584594653712297,
+  "max_tokens_despues": null
+ },
+ "q8_v1.0.0/onnx/max64": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2289,
+  "tokens_totales_despues": 1535,
+  "ahorro_tokens_pct": 32.9,
+  "kw_antes": 0.27569443138560784,
+  "kw_despues": 0.27584594653712297,
+  "max_tokens_despues": null
+ },
+ "q8_v1.0.0/onnx/max48": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2289,
+  "tokens_totales_despues": 1535,
+  "ahorro_tokens_pct": 32.9,
+  "kw_antes": 0.27569443138560784,
+  "kw_despues": 0.27584594653712297,
+  "max_tokens_despues": null
+ },
+ "pytorch/max200": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2300,
+  "tokens_totales_despues": 1547,
+  "ahorro_tokens_pct": 32.7,
+  "kw_antes": 0.27146723701135467,
+  "kw_despues": 0.2715954421395598,
+  "max_tokens_despues": null
+ },
+ "pytorch/max64": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2300,
+  "tokens_totales_despues": 1547,
+  "ahorro_tokens_pct": 32.7,
+  "kw_antes": 0.27146723701135467,
+  "kw_despues": 0.2715954421395598,
+  "max_tokens_despues": null
+ },
+ "pytorch/max48": {
+  "n": 100,
+  "frenados_por_repeticion": 4,
+  "tokens_totales_antes": 2300,
+  "tokens_totales_despues": 1547,
+  "ahorro_tokens_pct": 32.7,
+  "kw_antes": 0.27146723701135467,
+  "kw_despues": 0.2715954421395598,
+  "max_tokens_despues": null
+ },
+ "q4_v1.0.0/onnx/max200": {
+  "n": 100,
+  "frenados_por_repeticion": 3,
+  "tokens_totales_antes": 2154,
+  "tokens_totales_despues": 1596,
+  "ahorro_tokens_pct": 25.9,
+  "kw_antes": 0.2334897767612803,
+  "kw_despues": 0.2334897767612803,
+  "max_tokens_despues": null
+ },
+ "q4_v1.0.0/onnx/max64": {
+  "n": 100,
+  "frenados_por_repeticion": 3,
+  "tokens_totales_antes": 2154,
+  "tokens_totales_despues": 1596,
+  "ahorro_tokens_pct": 25.9,
+  "kw_antes": 0.2334897767612803,
+  "kw_despues": 0.2334897767612803,
+  "max_tokens_despues": null
+ },
+ "q4_v1.0.0/onnx/max48": {
+  "n": 100,
+  "frenados_por_repeticion": 3,
+  "tokens_totales_antes": 2154,
+  "tokens_totales_despues": 1596,
+  "ahorro_tokens_pct": 25.9,
+  "kw_antes": 0.2334897767612803,
+  "kw_despues": 0.2334897767612803,
+  "max_tokens_despues": null
+ }
+}

@@ -12,3 +12,8 @@
 | C8 | SPEC.md | Dos paquetes (q8 por defecto, q4 como el PDF); ViT fp16 en q8 | q4 degrada el decoder (1/20) y el ViT (2/10) | medición; usuario | aprobada |
 | C9 | export/42_make_golden.py | Tolerancias = 10 × la variación observada entre hilos {1,4,6} × optimización {ALL,BASIC} en x86, con piso de 1e-4 | El PDF deja la tolerancia al asesor; falta confirmarla en ARM | agente | pendiente (G0 en la RPi) |
 | C10 | export/40_assemble_variants.py | Decoder q8 con accuracy_level=4 (activaciones int8 por bloque en el cómputo) | Sin él: 1.2 tok/s; con él: 28.6 tok/s; concordancia de 16/20 a 13/20 | medición; usuario | aprobada |
+| C11 | (v1.1.0) prompts.json / reference.py | Ventana de audio de Preguntar W = 10 s (500 tokens de audio; prefill 725) en vez de 30 s | H7: keyword overlap igual (Δ +0.006, IC −0.008/+0.019); prefill 2.4× menor. Cambia C6 y la grabación máxima de la app | medición; agente | propuesta (punto de control A) |
+| C12 | (v1.1.0) reference.py / contrato | Freno de repeticiones (4-grama ×3) + max_new_tokens = 64 | H11: −33 % de tokens generados sin pérdida de keyword overlap; acota el peor caso | medición; agente | propuesta (punto de control A) |
+| C13 | (v1.1.0) decoder | Vocabulario de salida podado a 131 525 tokens (español de CV+XM3600 ∪ ASCII) con salida next_token | H6: 0 tokens fuera en lo medido; −16 % de bytes del decoder q4 | medición; agente | propuesta (punto de control A) |
+| C14 | (v1.1.0) decoder | Prefill por bloques de 256 | H8: exacto en q4/fp32; −20–31 % de RAM pico | medición; agente | propuesta (no cambia el comportamiento) |
+| C15 | (v1.1.0) decoder | Receta de 4 bits GPTQ (+8 bits en grupos sensibles) | H5: KL 3× menor que RTN con el mismo tamaño | medición; agente | en evaluación |

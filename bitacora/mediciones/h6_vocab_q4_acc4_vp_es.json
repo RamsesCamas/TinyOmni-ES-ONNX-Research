@@ -1,0 +1,16 @@
+{
+ "frases_cv": 1082334,
+ "captions_xm": 3600,
+ "M": 45937,
+ "cobertura": {
+  "tokens_pytorch": 3740,
+  "tokens_fuera": 16,
+  "frac_fuera": 0.0042780748663101605,
+  "masa_fuera_media": 0.01676876302438729,
+  "masa_fuera_max": 0.995431125164032,
+  "pasos_argmax_fuera": 15,
+  "pasos": 1538
+ },
+ "grafo": "/home/ramses/Research/TinyOmni-ES-ONNX/work/cand/q4_acc4_vp/decoder.onnx",
+ "decoder_mb": 353.9
+}

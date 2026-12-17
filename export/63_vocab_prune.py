@@ -30,7 +30,7 @@ CV = MUE / "data" / "common_voice_es" / "cv-corpus-24.0-2025-12-05" / "es" / "va
 XM = MUE / "data" / "phase3" / "xm3600_es.json"
 
 
-def build_subset(min_count=1):
+def build_subset(min_count=1, ascii_union=True):
     import pandas as pd
     from tokenizers import Tokenizer
     tok = Tokenizer.from_file(str(PKG / "tokenizer.json"))
@@ -54,8 +54,15 @@ def build_subset(min_count=1):
     vocab = tj["model"]["vocab"]
     keep |= {vocab[c] for c in b2u.values() if c in vocab}  # 256 tokens de un byte
     keep |= {a["id"] for a in tj["added_tokens"]}
+    n_es = len(keep)
+    if ascii_union:
+        # tokens solo-ASCII: préstamos del inglés, marcas y siglas que se leen en la imagen (TEXAS, DVD, T-shirt…),
+        # que el corpus en español no cubre (bitacora/07_h6_poda_vocabulario.md)
+        det = ref.Detokenizer(str(PKG / "tokenizer.json"))
+        keep |= {i for i in range(248077) if (bb := det.bytes_of(i)) and all(0x20 <= x < 0x7F or x in (9, 10, 13) for x in bb)}
     vmap = np.array(sorted(keep), np.int64)
-    return vmap, {"frases_cv": len(sents), "captions_xm": len(caps), "M": int(len(vmap))}
+    return vmap, {"frases_cv": len(sents), "captions_xm": len(caps), "M_espanol": n_es, "union_ascii": ascii_union,
+                  "M": int(len(vmap))}
 
 
 def coverage(vmap):
@@ -69,7 +76,7 @@ def coverage(vmap):
         t = z["tokens"]
         tot += len(t)
         out += int((~inset[t]).sum())
-        if "logp" in z and len(z["logp"]):
+        if "logp" in z.files and len(z["logp"]):
             lp = z["logp"].astype(np.float32)
             p = np.exp(lp)
             mass += (p[:, ~inset].sum(-1)).tolist()
@@ -112,8 +119,9 @@ def main():
     ap.add_argument("--src", default=str(WORK / "cand" / "q4_acc4"))
     ap.add_argument("--name", default="q4_acc4_vp")
     ap.add_argument("--min-count", type=int, default=1)
+    ap.add_argument("--solo-espanol", action="store_true", help="sin la unión con los tokens ASCII")
     a = ap.parse_args()
-    vmap, info = build_subset(a.min_count)
+    vmap, info = build_subset(a.min_count, ascii_union=not a.solo_espanol)
     info["cobertura"] = coverage(vmap)
     dst = prune_graph(Path(a.src), a.name, vmap)
     info["grafo"] = str(dst)

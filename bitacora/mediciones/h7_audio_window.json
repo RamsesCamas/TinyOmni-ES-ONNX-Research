@@ -1,0 +1,110 @@
+{
+ "windows": [
+  30,
+  20,
+  15,
+  10,
+  8,
+  5
+ ],
+ "preguntar": {
+  "30": {
+   "n": 50,
+   "eos": 50,
+   "loop": 0,
+   "same": 50,
+   "same32": 50,
+   "kw_vs_30": 1.0,
+   "len": 13.68,
+   "prefill_tokens": 1725
+  },
+  "20": {
+   "n": 50,
+   "eos": 49,
+   "loop": 1,
+   "same": 22,
+   "same32": 22,
+   "kw_vs_30": 0.7735291962939022,
+   "len": 16.68,
+   "prefill_tokens": 1225
+  },
+  "15": {
+   "n": 50,
+   "eos": 49,
+   "loop": 1,
+   "same": 20,
+   "same32": 20,
+   "kw_vs_30": 0.7741033998681057,
+   "len": 16.44,
+   "prefill_tokens": 975
+  },
+  "10": {
+   "n": 50,
+   "eos": 48,
+   "loop": 2,
+   "same": 18,
+   "same32": 18,
+   "kw_vs_30": 0.7618492618492618,
+   "len": 20.4,
+   "prefill_tokens": 725
+  },
+  "8": {
+   "n": 50,
+   "eos": 49,
+   "loop": 1,
+   "same": 14,
+   "same32": 14,
+   "kw_vs_30": 0.7278441558441557,
+   "len": 16.8,
+   "prefill_tokens": 625
+  },
+  "5": {
+   "n": 50,
+   "eos": 49,
+   "loop": 1,
+   "same": 17,
+   "same32": 17,
+   "kw_vs_30": 0.7407886557886556,
+   "len": 16.34,
+   "prefill_tokens": 475
+  }
+ },
+ "wer": {
+  "30": {
+   "n": 100,
+   "omitidos_mas_largos_que_W": 0,
+   "wer": 0.20121951219512196,
+   "eos": 100
+  },
+  "20": {
+   "n": 100,
+   "omitidos_mas_largos_que_W": 0,
+   "wer": 0.2032520325203252,
+   "eos": 100
+  },
+  "15": {
+   "n": 100,
+   "omitidos_mas_largos_que_W": 0,
+   "wer": 0.3333333333333333,
+   "eos": 99
+  },
+  "10": {
+   "n": 99,
+   "omitidos_mas_largos_que_W": 1,
+   "wer": 0.3275154004106776,
+   "eos": 97
+  },
+  "8": {
+   "n": 88,
+   "omitidos_mas_largos_que_W": 12,
+   "wer": 0.723889555822329,
+   "eos": 84
+  },
+  "5": {
+   "n": 25,
+   "omitidos_mas_largos_que_W": 75,
+   "wer": 1.7,
+   "eos": 23
+  }
+ }
+}

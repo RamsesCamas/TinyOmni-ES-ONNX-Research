@@ -6,7 +6,7 @@
 3. Reemplaza los tensores donde TinyOmni difiere de la base. Chequeo duro: deben ser exactamente los 120
    objetivos de la LoRA (q/v_proj, in_proj_qkv/z, gate/up/down_proj); si falta o sobra alguno, se detiene.
 4. Inserta Slice(-1) en el eje de secuencia antes de lm_head: logits [B,1,V] (decisión 2 del PDF).
-5. Guarda fp32 en work/decoder_fp32/ y q4 (MatMulNBits, 4 bits, bloque 32, asimétrico) en package/onnx/.
+5. Guarda fp32 en work/decoder_fp32/. Los decoders q4/q8 de los paquetes los arma 40_assemble_variants.py.
 """
 import re
 import sys
@@ -112,16 +112,17 @@ def main():
     ort_check(fp32_dir / "decoder.onnx")
     log.append(f"- fp32: `{fp32_dir / 'decoder.onnx'}` (sesión de ORT CPU creada sin errores)")
 
+    QDIR = WORK / "decoder_q4_22"  # solo para el reporte histórico; los paquetes finales los arma 40_assemble_variants.py
     q = quantize_q4(onnx.load(str(fp32_dir / "decoder.onnx")))
-    PKG_ONNX.mkdir(parents=True, exist_ok=True)
-    for f in PKG_ONNX.glob("decoder.onnx*"):
+    QDIR.mkdir(parents=True, exist_ok=True)
+    for f in QDIR.glob("decoder.onnx*"):
         f.unlink()
-    onnx.save_model(q, str(PKG_ONNX / "decoder.onnx"), save_as_external_data=True, all_tensors_to_one_file=True,
+    onnx.save_model(q, str(QDIR / "decoder.onnx"), save_as_external_data=True, all_tensors_to_one_file=True,
                     location="decoder.onnx_data", size_threshold=1024)
-    ort_check(PKG_ONNX / "decoder.onnx")
-    sz = sum(f.stat().st_size for f in PKG_ONNX.glob("decoder.onnx*"))
+    ort_check(QDIR / "decoder.onnx")
+    sz = sum(f.stat().st_size for f in QDIR.glob("decoder.onnx*"))
     nb = sum(1 for n in q.graph.node if n.op_type == "MatMulNBits")
-    log.append(f"- q4: `package/onnx/decoder.onnx` + `.onnx_data`, {sz / 1e6:.1f} MB, {nb} MatMulNBits (sesión de ORT CPU creada sin errores)")
+    log.append(f"- q4: `work/decoder_q4_22/decoder.onnx` (el de los paquetes lo regenera 40), {sz / 1e6:.1f} MB, {nb} MatMulNBits (sesión de ORT CPU creada sin errores)")
     print("\n".join(log))
     (REPORTS / "22_decoder.md").write_text("\n".join(log) + "\n")
 

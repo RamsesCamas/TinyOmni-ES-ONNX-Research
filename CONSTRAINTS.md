@@ -8,3 +8,5 @@
 | C4 | export/14_eval_audio_trim.py | Atención `sdpa` en vez de `flash_attention_2` en la reproducción de WER | flash_attn no está instalado (wheel de terceros); el baseline se reprodujo igual: 21.2398 % | agente | pendiente |
 | C5 | export/13_fix_keys_local.py | Se usa `work/tinyomni_fixed` (claves renombradas, tensores bit a bit iguales) en vez del checkpoint publicado | El publicado no carga en transformers 5.2 ni 5.27.1 (474 claves MISSING) | agente | aprobada |
 | C6 | SPEC.md | Audio fijo `[1,480000]` → 1500 tokens | Decisión 1 del PDF: el recorte sube el WER de 21.24 % a 167.89 % (n=100) | PDF + medición | aprobada (regla del PDF) |
+| C7 | export/28_build_audio_encoder.py | Audio con pesos de 8 bits (MatMulNBits) en vez de int8 dinámico | El int8 dinámico sube el WER a 33.54 %; w8 da 20.73 % | medición; usuario | aprobada |
+| C8 | SPEC.md | Dos paquetes (q8 por defecto, q4 como el PDF); ViT fp16 en q8 | q4 degrada el decoder (1/20) y el ViT (2/10) | medición; usuario | aprobada |

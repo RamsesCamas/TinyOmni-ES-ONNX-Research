@@ -5,3 +5,4 @@ __pycache__/
 *.onnx
 *.onnx_data
 *.onnx_data_*
+staging/

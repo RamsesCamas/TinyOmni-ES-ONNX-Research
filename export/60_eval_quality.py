@@ -162,16 +162,18 @@ class _VocabExpand:
 
     def __init__(self, sess, vmap, vocab=248320):
         self.s, self.vmap, self.V = sess, vmap, vocab
-        self.names = [o.name for o in sess.get_outputs()]
+        # se oculta `next_token`: la referencia v1.0.0 toma el argmax de los logits expandidos (mismo id original)
+        self.outs = [o for o in sess.get_outputs() if o.name != "next_token"]
+        self.names = [o.name for o in self.outs]
 
     def get_inputs(self):
         return self.s.get_inputs()
 
     def get_outputs(self):
-        return self.s.get_outputs()
+        return self.outs
 
     def run(self, out_names, feeds):
-        outs = self.s.run(out_names, feeds)
+        outs = self.s.run(self.names, feeds)
         i = self.names.index("logits")
         full = np.full(outs[i].shape[:-1] + (self.V,), -1e30, np.float32)
         full[..., self.vmap] = outs[i]

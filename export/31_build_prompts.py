@@ -21,7 +21,6 @@ MODES = {
     "describir": {"text": "Describe esta imagen en español.", "audio": False, "positions": "mrope"},
     "preguntar": {"text": "Responde en español a la pregunta del audio sobre la imagen.", "audio": True, "positions": "1d"},
 }
-AUDIO_TOKENS = 1500
 MAX_PIXELS = 256 * 28 * 28
 
 
@@ -32,6 +31,15 @@ def span(ids, tid):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--audio-seconds", type=int, default=30)
+    ap.add_argument("--max-new-tokens", type=int, default=200)
+    ap.add_argument("--repetition-stop", default="", help="n,k: freno de repeticiones (p. ej. 4,3); vacío = sin freno")
+    ap.add_argument("--prefill-chunk", type=int, default=0)
+    ap.add_argument("--generation", action="store_true", help="escribe el bloque generation (v1.1.0)")
+    a = ap.parse_args()
+    AUDIO_TOKENS = a.audio_seconds * 50
     src = WORK / "tinyomni_fixed"
     proc = AutoProcessor.from_pretrained(str(src), max_pixels=MAX_PIXELS)
     tok = proc.tokenizer
@@ -44,9 +52,15 @@ def main():
                                          im_start="<|im_start|>", im_end="<|im_end|>", endoftext="<|endoftext|>").items()}
     dummy = Image.new("RGB", (448, 448), (127, 127, 127))
     out = {"version": 1, "model": "RamsesCamas/TinyOmni-ES-0.8B", "image_size": 448, "image_layout": "NHWC uint8 RGB",
-           "image_tokens": 196, "sample_rate": 16000, "audio_samples": 480000, "audio_tokens": AUDIO_TOKENS,
+           "image_tokens": 196, "sample_rate": 16000, "audio_samples": a.audio_seconds * 16000, "audio_tokens": AUDIO_TOKENS,
            "eos_token_ids": [special["im_end"], special["endoftext"]], "max_new_tokens": 200,
            "special_token_ids": special, "modes": {}}
+    if a.generation:
+        out["version"] = 2
+        rs = [int(x) for x in a.repetition_stop.split(",")] if a.repetition_stop else None
+        out["max_new_tokens"] = a.max_new_tokens
+        out["generation"] = {"max_new_tokens": a.max_new_tokens, "prefill_chunk": a.prefill_chunk,
+                             "repetition_stop": {"ngram": rs[0], "count": rs[1]} if rs else None}
     lines = ["# 2.5 prompts.json", ""]
     for mode, c in MODES.items():
         msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": c["text"]}]}]
@@ -76,7 +90,7 @@ def main():
     (PKG / "prompts.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     lines.append(f"- tamaño: {(PKG / 'prompts.json').stat().st_size / 1e3:.0f} kB")
     print("\n".join(lines))
-    (REPORTS / "31_prompts.md").write_text("\n".join(lines) + "\n")
+    (REPORTS / ("31_prompts.md" if PKG.name == "package" else f"31_prompts_{PKG.name}.md")).write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

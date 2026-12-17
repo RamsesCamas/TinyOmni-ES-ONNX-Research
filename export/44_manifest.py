@@ -23,13 +23,18 @@ def entry(p: Path):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--default-variant", default="q8")
+    ap.add_argument("--version", default="1.0.0")
+    a = ap.parse_args()
     shared = [entry(PKG / "prompts.json"), entry(PKG / "tokenizer.json")]
     variants = {}
-    for v in ("q8", "q4"):
+    for v in sorted(d.name for d in (PKG / "onnx").iterdir() if d.is_dir()):
         files = [entry(f) for f in sorted((PKG / "onnx" / v).iterdir())]
         variants[v] = {"files": files, "total_bytes": sum(f["size"] for f in files) + sum(f["size"] for f in shared)}
-    man = {"package": "RamsesCamas/TinyOmni-ES-0.8B-ONNX", "version": "1.0.0", "onnxruntime": ort.__version__,
-           "default_variant": "q8", "url_template": "https://huggingface.co/RamsesCamas/TinyOmni-ES-0.8B-ONNX/resolve/{revision}/{path}",
+    man = {"package": "RamsesCamas/TinyOmni-ES-0.8B-ONNX", "version": a.version, "onnxruntime": ort.__version__,
+           "default_variant": a.default_variant, "url_template": "https://huggingface.co/RamsesCamas/TinyOmni-ES-0.8B-ONNX/resolve/{revision}/{path}",
            "layout": "Cada archivo se guarda en <dir_modelos>/<path>; cada .onnx necesita su .onnx_data al lado.",
            "shared": shared, "variants": variants}
     (PKG / "manifest.json").write_text(json.dumps(man, indent=1))

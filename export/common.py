@@ -2,13 +2,14 @@
 
 Las revisiones fijadas aquí son las del SPEC.md; cambiarlas es una desviación.
 """
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 THIRD = ROOT / "third_party"
 OC_DIR = THIRD / "onnx-community" / "Qwen3.5-0.8B-ONNX"
 OC_ONNX = OC_DIR / "onnx"
-PKG = ROOT / "package"
+PKG = Path(os.environ["TINYOMNI_PKG"]).resolve() if os.environ.get("TINYOMNI_PKG") else ROOT / "package"  # paquete destino
 PKG_ONNX = PKG / "onnx"
 REPORTS = ROOT / "reports"
 WORK = ROOT / "work"  # intermedios grandes, fuera del paquete

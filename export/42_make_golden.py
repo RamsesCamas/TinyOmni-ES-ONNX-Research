@@ -84,7 +84,8 @@ def main():
         entry = {"id": cid, "mode": mode, "source": f"VizWiz {src} (CC BY 4.0)"}
         if mode == "preguntar":
             pcm = np.load(SRC / f"{src}_pcm16k.npy").astype(np.float32)
-            np.save(d / "pcm.npy", np.pad(pcm, (0, 480000 - len(pcm)))[None].astype(np.float32))
+            n_aud = json.load(open(PKG / "prompts.json"))["audio_samples"]
+            np.save(d / "pcm.npy", np.pad(pcm[:n_aud], (0, n_aud - len(pcm[:n_aud])))[None].astype(np.float32))
             write_wav(d / "question.wav", pcm)
             (d / "question.txt").write_text(q + "\n", encoding="utf-8")
             entry.update({"question_es": q, "question_tts": "edge-tts es-MX-DaliaNeural",
@@ -93,7 +94,7 @@ def main():
     (GOLD / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, indent=1))
 
     log = ["# 3.2 Casos golden", ""]
-    for variant in ("q8", "q4"):
+    for variant in sorted(d.name for d in (PKG / "onnx").iterdir() if d.is_dir()):
         vdir = GOLD / variant
         runs = {}
         for t, lvl in CONFIGS:
@@ -144,7 +145,7 @@ def main():
     total = sum(f.stat().st_size for f in GOLD.rglob("*") if f.is_file())
     log.append(f"- tamaño de golden/: {total / 1e6:.1f} MB")
     print("\n".join(log))
-    (REPORTS / "42_golden.md").write_text("\n".join(log) + "\n")
+    (REPORTS / ("42_golden.md" if PKG.name == "package" else f"42_golden_{PKG.name}.md")).write_text("\n".join(log) + "\n")
 
 
 if __name__ == "__main__":

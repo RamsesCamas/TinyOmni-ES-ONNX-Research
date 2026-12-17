@@ -52,6 +52,9 @@ staging/
 *.apk
 *.aab
 
+# ------------------------------------------------------------------ materiales de la pasantía (datos de la persona pasante): solo locales
+pasantia/
+
 # ------------------------------------------------------------------ salidas locales y del sistema
 *.log
 !reports/*.log

@@ -7,7 +7,7 @@ import java.io.File
  * En desarrollo viven en getExternalFilesDir("models") y se copian con adb push:
  *   models/q4/ (cada .onnx con su .onnx_data), models/prompts.json, models/tokenizer.json
  */
-class ModelStorage(private val modelsDir: File) {
+class ModelStorage(val modelsDir: File) {
 
     fun variantDir(variant: String = DEFAULT_VARIANT): File = File(modelsDir, variant)
 

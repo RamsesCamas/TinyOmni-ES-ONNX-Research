@@ -1,0 +1,85 @@
+12-20 01:06:26.067   556   556 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:am instrument -w -r -e class com.tinyomni.app.inference.FotoRealDeviceTest com.tinyomni.app.test/androidx.test.runner.AndroidJUnitRunner'
+12-20 01:06:26.357  3297  3297 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10234
+12-20 01:06:26.358  3297  3297 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10234/pid_3297
+12-20 01:06:26.375  3297  3297 I Zygote  : Process 3297 created for com.tinyomni.app
+12-20 01:06:26.375  3297  3297 I om.tinyomni.app: Late-enabling -Xcheck:jni
+12-20 01:06:26.391  3297  3297 I om.tinyomni.app: Using generational CollectorTypeCMC GC.
+12-20 01:06:26.392  3297  3297 W om.tinyomni.app: Unexpected CPU variant for x86: x86_64.
+12-20 01:06:26.392  3297  3297 W om.tinyomni.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-20 01:06:26.401  3297  3297 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-20 01:06:26.417  3297  3297 D CompatChangeReporter: Compat change id reported: 242716250; UID 10234; state: ENABLED
+12-20 01:06:26.428  3297  3297 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.tinyomni.app]: x86_64, null instrumentation[com.tinyomni.app.test]: null, null
+12-20 01:06:26.436  3297  3297 W om.tinyomni.app: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]} | PCL[])
+12-20 01:06:26.439  3297  3297 W om.tinyomni.app: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2652887513])
+12-20 01:06:26.441  3297  3297 W om.tinyomni.app: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*2652887513:/system/framework/android.test.mock.jar*1147775851])
+12-20 01:06:26.593  3297  3297 D nativeloader: Configuring clns-9 for other apk /system/framework/android.test.runner.jar:/system/framework/android.test.mock.jar:/system/framework/android.test.base.jar:/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/base.apk:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/lib/x86_64:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/lib/x86_64:/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/base.apk!/lib/x86_64:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.tinyomni.app
+12-20 01:06:26.599  3297  3297 D ActivityThread: Set OS env TMPDIR to /data/user/0/com.tinyomni.app/cache
+12-20 01:06:26.601  3297  3297 V GraphicsEnvironment: Currently set values for:
+12-20 01:06:26.601  3297  3297 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-20 01:06:26.601  3297  3297 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-20 01:06:26.601  3297  3297 V GraphicsEnvironment: com.tinyomni.app is not listed in per-application setting
+12-20 01:06:26.601  3297  3297 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-20 01:06:26.603  3297  3297 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-20 01:06:26.606  3297  3297 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-20 01:06:26.608  3297  3297 D nativeloader: Configuring clns-10 for other apk /system/framework/android.test.mock.jar. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/lib/x86_64:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-20 01:06:26.611  3297  3297 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-20 01:06:26.613  3297  3297 D nativeloader: Configuring clns-11 for other apk /system/framework/android.test.runner.jar. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/lib/x86_64:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-20 01:06:26.618  3297  3297 W om.tinyomni.app: ClassLoaderContext shared library size mismatch. Expected=2, found=3 (PCL[]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]} | PCL[]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]#PCL[/system/framework/android.test.runner.jar*2652887513]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]}};PCL[/system/framework/android.test.runner.jar*2652887513:/system/framework/android.test.mock.jar*1147775851:/system/framework/android.test.base.jar*1579129895:/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/base.apk*1180493549:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk*4177661756])
+12-20 01:06:26.621  3297  3297 W om.tinyomni.app: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2652887513]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]#PCL[/system/framework/android.test.runner.jar*2652887513]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]}};PCL[/system/framework/android.test.runner.jar*2652887513:/system/framework/android.test.mock.jar*1147775851:/system/framework/android.test.base.jar*1579129895:/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/base.apk*1180493549:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk*4177661756])
+12-20 01:06:26.624  3297  3297 W om.tinyomni.app: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*2652887513:/system/framework/android.test.mock.jar*1147775851]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]#PCL[/system/framework/android.test.runner.jar*2652887513]{PCL[/system/framework/android.test.base.jar*1579129895]#PCL[/system/framework/android.test.mock.jar*1147775851]}};PCL[/system/framework/android.test.runner.jar*2652887513:/system/framework/android.test.mock.jar*1147775851:/system/framework/android.test.base.jar*1579129895:/data/app/~~ftyMRfwhgndgr_e_Pq05Cg==/com.tinyomni.app.test-hcTNd-0aCoxL02LU9oA4wg==/base.apk*1180493549:/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk*4177661756])
+12-20 01:06:26.693  3297  3297 I AndroidJUnitRunner: newApplication android.app.Application
+12-20 01:06:26.714  3297  3297 D nativeloader: Load /data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk!/lib/x86_64/libonnxruntime.so using class loader ns clns-9 (caller=/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk): ok
+12-20 01:06:26.716  3297  3297 E om.tinyomni.app: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: Unable to initialize telemetry
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: java.lang.UnsatisfiedLinkError: No implementation found for boolean ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled() (tried Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled and Java_ai_onnxruntime_telemetry_HttpClient_isDeviceIdCollectionEnabled__) - is the library loaded, e.g. System.loadLibrary?
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at ai.onnxruntime.telemetry.HttpClient.isDeviceIdCollectionEnabled(Native Method)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:244)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at ai.onnxruntime.telemetry.HttpClient.<init>(HttpClient.java:231)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at ai.onnxruntime.TelemetryInitializer.onCreate(TelemetryInitializer.java:32)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.content.ContentProvider.attachInfo(ContentProvider.java:2693)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.content.ContentProvider.attachInfo(ContentProvider.java:2662)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread.installProvider(ActivityThread.java:9234)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread.installContentProviders(ActivityThread.java:8723)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread.handleBindApplication(ActivityThread.java:8347)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread.-$$Nest$mhandleBindApplication(ActivityThread.java:0)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2775)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.os.Handler.dispatchMessage(Handler.java:126)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.os.Looper.loopOnce(Looper.java:295)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.os.Looper.loop(Looper.java:398)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at android.app.ActivityThread.main(ActivityThread.java:9569)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at java.lang.reflect.Method.invoke(Native Method)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+12-20 01:06:26.717  3297  3297 W ORTTelemetry: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:918)
+12-20 01:06:26.751  3297  3297 I AndroidJUnitRunner: onCreate Bundle[mParcelledData.dataSize=120]
+12-20 01:06:26.753  3297  3297 D AndroidJUnitRunner: Use the raw file system for managing file I/O.
+12-20 01:06:26.763  3297  3297 V TestEventClient: No service name argument was given (testDiscoveryService, testRunEventService or orchestratorService)
+12-20 01:06:26.764  3297  3311 D AndroidJUnitRunner: onStart is called.
+12-20 01:06:26.774  3297  3311 I InstrConnection: Could not send broadcast or register receiver (isolatedProcess?)
+12-20 01:06:26.805  3297  3311 I TestRunner: run started: 1 tests
+12-20 01:06:26.806  3297  3311 I TestRunner: started: foto_real_camara_laptop_q4(com.tinyomni.app.inference.FotoRealDeviceTest)
+12-20 01:06:26.883  3297  3311 I FotoRealDeviceTest: Inicio foto real: foto_laptop_2.jpg (640x480) + pregunta_2.wav; modelos=/storage/emulated/0/Android/data/com.tinyomni.app/files/models; salida=/storage/emulated/0/Android/data/com.tinyomni.app/files/resultados/fotos_reales_20261220_010626.jsonl
+12-20 01:06:26.891  3297  3311 D nativeloader: Load /data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk!/lib/x86_64/libonnxruntime4j_jni.so using class loader ns clns-9 (caller=/data/app/~~uZWOUGeYbqSbJ7h5a_Byhw==/com.tinyomni.app-9oEbVnr-09HNmkXmOlY7Dw==/base.apk): ok
+12-20 01:06:26.921  3297  3311 W onnxruntime:  [W:onnxruntime:ort-java, telemetry_1ds.cc:414 Initialize] Android telemetry is unavailable because the 1DS Java HttpClient was not initialized
+12-20 01:06:32.150  3297  3333 D ProfileInstaller: Installing profile for com.tinyomni.app
+12-20 01:06:32.207  3297  3304 E System  : Uncaught exception thrown by finalizer
+12-20 01:06:32.207  3297  3304 E System  : java.lang.IllegalArgumentException: Receiver not registered: null
+12-20 01:06:32.207  3297  3304 E System  : 	at android.app.LoadedApk.forgetReceiverDispatcher(LoadedApk.java:1885)
+12-20 01:06:32.207  3297  3304 E System  : 	at android.app.ContextImpl.unregisterReceiver(ContextImpl.java:2144)
+12-20 01:06:32.207  3297  3304 E System  : 	at android.content.ContextWrapper.unregisterReceiver(ContextWrapper.java:859)
+12-20 01:06:32.207  3297  3304 E System  : 	at ai.onnxruntime.telemetry.HttpClient.finalize(HttpClient.java:377)
+12-20 01:06:32.207  3297  3304 E System  : 	at java.lang.Daemons$FinalizerDaemon.doFinalize(Daemons.java:387)
+12-20 01:06:32.207  3297  3304 E System  : 	at java.lang.Daemons$FinalizerDaemon.processReference(Daemons.java:367)
+12-20 01:06:32.207  3297  3304 E System  : 	at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:339)
+12-20 01:06:32.207  3297  3304 E System  : 	at java.lang.Daemons$Daemon.run(Daemons.java:135)
+12-20 01:06:32.207  3297  3304 E System  : 	at java.lang.Thread.run(Thread.java:1571)
+12-20 01:06:34.302  3297  3311 I FotoRealDeviceTest: Motor cargado en 6472.667 ms (ORT 1.32.0, 4 hilos)
+12-20 01:06:34.350  3297  3311 I FotoRealDeviceTest: Caso describir (foto_laptop_2.jpg): inicio run()
+12-20 01:06:37.471  3297  3311 I FotoRealDeviceTest: Caso describir: texto="Hombre con oídos de teléfono en la mano, sosteniendo dos monedas" (igual_pc=true, igual_telefono_py=false) tokens=16 parada=eos total=3100.681 ms decode=22.128 tok/s ok=true
+12-20 01:06:37.471  3297  3311 I FotoRealDeviceTest: Caso preguntar (foto_laptop_2.jpg): inicio run()
+12-20 01:06:44.744  3297  3311 I FotoRealDeviceTest: Caso preguntar: texto="Hombre con micrófono y dos monedas en las manos" (igual_pc=true, igual_telefono_py=false) tokens=13 parada=eos total=7272.089 ms decode=16.909 tok/s ok=true
+12-20 01:06:44.744  3297  3311 I FotoRealDeviceTest: RESULTADO foto real: OK -> /storage/emulated/0/Android/data/com.tinyomni.app/files/resultados/fotos_reales_20261220_010626.jsonl
+12-20 01:06:44.898  3297  3311 I FotoRealDeviceTest: Fin foto real; resultados en /storage/emulated/0/Android/data/com.tinyomni.app/files/resultados/fotos_reales_20261220_010626.jsonl
+12-20 01:06:44.901  3297  3311 I TestRunner: finished: foto_real_camara_laptop_q4(com.tinyomni.app.inference.FotoRealDeviceTest)
+12-20 01:06:44.907  3297  3311 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
+12-20 01:06:44.954   472   472 I Zygote  : Process 3297 exited due to signal 9 (Killed)

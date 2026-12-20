@@ -1,0 +1,14 @@
+{
+  "photo": "foto_laptop_2.jpg",
+  "photo_size": [640, 480],
+  "wav": "pregunta_2.wav",
+  "question": "¿Qué objetos tiene en las manos?",
+  "reference_pc": {
+    "describir": "Hombre con oídos de teléfono en la mano, sosteniendo dos monedas",
+    "preguntar": "Hombre con micrófono y dos monedas en las manos"
+  },
+  "reference_telefono_py": {
+    "describir": "Hombre con oídos de teléfono en la mano sosteniendo dos monedas",
+    "preguntar": "Hombre con micrófono y dos monedas en la mano"
+  }
+}

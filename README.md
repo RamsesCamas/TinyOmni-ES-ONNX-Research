@@ -20,11 +20,15 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
 - Pruebas:
   - 32 pruebas unitarias JVM (`testDebugUnitTest`).
   - Pruebas instrumentadas `androidTest` con el golden q4 en `app/src/androidTest/assets/golden/`:
-    `GoldenParityTest` (paridad con teacher forcing, `tie_margin` 0.5, exige ≥ 4/5 casos) y
-    `DetokenizerDeviceTest` (11/11 casos de `detok_cases.json`).
-  - Resultado en emulador Pixel_5 (Android 17, x86_64): **5/5 casos OK**, 82/82 pasos forzados,
-    4/5 generaciones idénticas (el caso `d2_almohada` es un casi empate permitido: margen 0.0507
-    < 0.5 y aceptado como `tie_accepted`), detokenizador 11/11. Evidencia en `evidencias/semana1/`.
+    `GoldenParityTest` (paridad con teacher forcing, `tie_margin` 0.5, exige ≥ 4/5 casos),
+    `DetokenizerDeviceTest` (11/11 casos de `detok_cases.json`) y `FotoRealDeviceTest`
+    (`foto_laptop_2.jpg` + `pregunta_2.wav` de la cámara de la laptop en `assets/reales/`,
+    preprocesados con `ImagePreprocess` y `AudioPcm`; en el emulador da el mismo texto que la PC
+    en Describir y Preguntar).
+  - Resultado en emulador Pixel_5 (Android 17, x86_64, 4 GB): **5/5 casos OK**, 82/82 pasos
+    forzados, 4/5 generaciones idénticas (el caso `d2_almohada` es un casi empate permitido:
+    margen 0.0507 < 0.5 y aceptado como `tie_accepted`), detokenizador 11/11 y foto real 2/2.
+    Evidencia en `evidencias/semana1/`.
 
 No incluye todavía cámara, micrófono, Room/DataStore, descarga del modelo, TTS ni accesibilidad
 (días 6–15 del plan).
@@ -40,7 +44,8 @@ app/src/main/java/com/tinyomni/app/
 │                 AudioPcm, GreedyRules
 └── ui/           MainActivity, MainViewModel (StateFlow), MainScreen y tema
 app/src/test/           pruebas unitarias JVM y fixture de tokenizer
-app/src/androidTest/    GoldenParityTest, DetokenizerDeviceTest y golden q4 (assets)
+app/src/androidTest/    GoldenParityTest, DetokenizerDeviceTest, FotoRealDeviceTest,
+                        golden q4 y foto real (assets)
 evidencias/semana1/     salidas crudas de la corrida en emulador (logs y JSONL)
 evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de la semana
 ```
@@ -98,7 +103,7 @@ adb shell am instrument -w -r com.tinyomni.app.test/androidx.test.runner.Android
 `connectedDebugAndroidTest` de Gradle desinstala la app al terminar y borra `Android/data`, así
 que en ese flujo habría que volver a copiar los modelos después de instalar. El resultado de
 cada corrida se escribe también en `files/resultados/` del dispositivo
-(`parity_q4_<fecha>.jsonl` y `detok_device_<fecha>.jsonl`).
+(`parity_q4_<fecha>.jsonl`, `detok_device_<fecha>.jsonl` y `fotos_reales_<fecha>.jsonl`).
 
 ## Próximos pasos (días 6–10)
 

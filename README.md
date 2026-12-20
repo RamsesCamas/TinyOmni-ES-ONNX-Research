@@ -42,6 +42,7 @@ app/src/main/java/com/tinyomni/app/
 app/src/test/           pruebas unitarias JVM y fixture de tokenizer
 app/src/androidTest/    GoldenParityTest, DetokenizerDeviceTest y golden q4 (assets)
 evidencias/semana1/     salidas crudas de la corrida en emulador (logs y JSONL)
+evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de la semana
 ```
 
 ## Compilar y probar

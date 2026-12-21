@@ -52,6 +52,7 @@ android {
 
 dependencies {
     val composeUi = "1.6.7"
+    val cameraX = "1.4.1"
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.3")
@@ -63,6 +64,10 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview:$composeUi")
     implementation("androidx.compose.material3:material3:1.2.1")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
 
     debugImplementation("androidx.compose.ui:ui-tooling:$composeUi")
 

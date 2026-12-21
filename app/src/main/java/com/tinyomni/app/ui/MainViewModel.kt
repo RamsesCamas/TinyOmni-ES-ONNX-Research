@@ -6,6 +6,7 @@ import com.tinyomni.app.domain.InferenceMode
 import com.tinyomni.app.domain.InferenceRequest
 import com.tinyomni.app.inference.InferenceBackend
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,27 +28,44 @@ class MainViewModel(
     private val _uiState = MutableStateFlow(MainUiState(backendName = backend.name))
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
-    fun run(mode: InferenceMode) {
+    private var job: Job? = null
+
+    fun run(
+        mode: InferenceMode,
+        imagePath: String? = null,
+        audioPath: String? = null,
+    ) {
         if (_uiState.value.isRunning) return
 
-        viewModelScope.launch {
+        job = viewModelScope.launch {
             _uiState.update {
                 it.copy(isRunning = true, lastMode = mode, response = null, error = null)
             }
             try {
-                val result = backend.run(InferenceRequest(mode = mode))
+                val result = backend.run(
+                    InferenceRequest(mode = mode, imagePath = imagePath, audioPath = audioPath),
+                )
                 _uiState.update { it.copy(isRunning = false, response = result.text) }
             } catch (e: CancellationException) {
+                _uiState.update { it.copy(isRunning = false) }
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isRunning = false, error = e.message ?: "Falló la inferencia")
                 }
+            } finally {
+                job = null
             }
         }
     }
 
+    /** Cancela la inferencia en curso (el motor consulta la cancelación entre bloques y pasos). */
+    fun cancel() {
+        job?.cancel()
+    }
+
     override fun onCleared() {
+        job?.cancel()
         backend.close()
     }
 }

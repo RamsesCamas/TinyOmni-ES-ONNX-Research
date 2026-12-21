@@ -2,6 +2,29 @@
 
 Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) para TinyOmni-ES.
 
+## Estado (días 6–7: app con cámara y micrófono)
+
+- La UI ya usa el motor real `OnnxRuntimeBackend` (q4, CPU, 4 hilos) en lugar de `MockBackend`.
+- Cámara con **CameraX 1.4.1** (`capture/CameraCapture.kt`): preview en pantalla y captura JPEG a
+  `files/capturas/foto_<fecha>.jpg`. La cámara se pausa mientras corre la inferencia para liberar
+  CPU y memoria, y se reanuda al terminar.
+- Micrófono con **AudioRecord** (`capture/AudioRecorder.kt`): PCM16 mono 16 kHz, tope de 10 s
+  (160 000 muestras), guardado como WAV con cabecera de 44 bytes (`capture/WavWriter.kt`).
+- Permisos `CAMERA` y `RECORD_AUDIO` declarados en el manifest y pedidos al abrir la app.
+- Flujo en `MainScreen.kt`:
+  - **Describir**: toma una foto y lanza la inferencia.
+  - **Preguntar**: el primer toque toma la foto y empieza a grabar; el botón cambia a
+    «Detener y preguntar» y el segundo toque detiene la grabación y lanza la inferencia con foto + WAV.
+  - **Cancelar** detiene la inferencia en curso. Los errores se muestran en pantalla.
+- `OnnxRuntimeBackend` aplica la rotación EXIF del JPEG de CameraX y escribe en logcat
+  `OnnxRuntimeBackend: run(...)` con el tiempo de carga, el tiempo de motor y el total.
+- Pruebas: **36 pruebas unitarias JVM** (incluye `WavWriterTest`, cancelación y paso de rutas en
+  `MainViewModelTest`). `MockBackend` y sus pruebas se conservan.
+- Probado en el emulador Pixel_5 (x86_64, 4 GB, `-no-audio`):
+  - Describir: carga 20 s + motor 11 s (total ~31 s) y respuesta correcta sobre la escena virtual.
+  - Preguntar: WAV válido de 8,0 s (256 044 bytes) y respuesta en ~30 s con el modelo ya cargado.
+  - El audio del emulador iba en silencio por `-no-audio`; falta probar voz real en teléfono.
+
 ## Estado (semana 1, días 1–5)
 
 - Proyecto base con un solo módulo `app`, CI de GitHub Actions (pendiente de subir a GitHub) y
@@ -15,10 +38,9 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
     bloques de 256 y estados `present_*` reutilizados como `past_*` sin copiarlos (`TinyOmniEngine`).
   - Bucle greedy con `next_token`, freno de repeticiones 4-grama × 3, máximo 64 tokens, parada en
     los dos EOS y detokenizador byte-level con búfer UTF-8 (`Tokenizer`, `GreedyRules`).
-  - `OnnxRuntimeBackend` implementa `InferenceBackend` leyendo foto y WAV de disco; la UI sigue
-    usando `MockBackend` (el cableado a la UI es de los días 6–7).
+  - `OnnxRuntimeBackend` implementa `InferenceBackend` leyendo foto y WAV de disco.
 - Pruebas:
-  - 32 pruebas unitarias JVM (`testDebugUnitTest`).
+  - 32 pruebas unitarias JVM en la fase de motor (hoy son 36 con las de captura y UI).
   - Pruebas instrumentadas `androidTest` con el golden q4 en `app/src/androidTest/assets/golden/`:
     `GoldenParityTest` (paridad con teacher forcing, `tie_margin` 0.5, exige ≥ 4/5 casos),
     `DetokenizerDeviceTest` (11/11 casos de `detok_cases.json`) y `FotoRealDeviceTest`
@@ -30,13 +52,14 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
     margen 0.0507 < 0.5 y aceptado como `tie_accepted`), detokenizador 11/11 y foto real 2/2.
     Evidencia en `evidencias/semana1/`.
 
-No incluye todavía cámara, micrófono, Room/DataStore, descarga del modelo, TTS ni accesibilidad
-(días 6–15 del plan).
+No incluye todavía Room/DataStore, descarga del modelo, TTS ni accesibilidad
+(días 8–15 del plan).
 
 ## Estructura
 
 ```
 app/src/main/java/com/tinyomni/app/
+├── capture/      CameraCapture (CameraBinder + preview), AudioRecorder, WavWriter
 ├── data/         ModelStorage, Npy (lector .npy)
 ├── domain/       InferenceMode, InferenceRequest, InferenceResult
 ├── inference/    InferenceBackend, MockBackend, TinyOmniEngine, OnnxRuntimeBackend,
@@ -50,12 +73,27 @@ evidencias/semana1/     salidas crudas de la corrida en emulador (logs y JSONL)
 evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de la semana
 ```
 
+## Uso de la app
+
+1. Instalar el APK debug e iniciar `com.tinyomni.app/.ui.MainActivity`.
+2. Conceder permisos de cámara y micrófono (la app los pide al abrir; también se pueden dar con
+   `adb shell pm grant com.tinyomni.app android.permission.CAMERA` y
+   `adb shell pm grant com.tinyomni.app android.permission.RECORD_AUDIO`).
+3. **Describir**: toca una vez; toma la foto y responde.
+4. **Preguntar**: primer toque = foto + inicio de grabación; segundo toque («Detener y preguntar»)
+   = fin de grabación + inferencia con foto y audio.
+5. Las capturas quedan en la carpeta privada `files/capturas/` de la app
+   (`foto_*.jpg` y `pregunta_*.wav`); se pueden listar con
+   `adb shell run-as com.tinyomni.app ls -la files/capturas`.
+6. Tiempos de inferencia en logcat:
+   `adb logcat -s OnnxRuntimeBackend:I`.
+
 ## Compilar y probar
 
 Requisitos: JDK 17 o superior y Android SDK (platform 34).
 
 ```bash
-./gradlew testDebugUnitTest                    # 32 pruebas unitarias JVM
+./gradlew testDebugUnitTest                    # 36 pruebas unitarias JVM
 ./gradlew assembleDebug                        # APK debug en app/build/outputs/apk/debug/
 ./gradlew assembleDebugAndroidTest             # APK de pruebas instrumentadas
 ```
@@ -105,9 +143,10 @@ que en ese flujo habría que volver a copiar los modelos después de instalar. E
 cada corrida se escribe también en `files/resultados/` del dispositivo
 (`parity_q4_<fecha>.jsonl`, `detok_device_<fecha>.jsonl` y `fotos_reales_<fecha>.jsonl`).
 
-## Próximos pasos (días 6–10)
+## Próximos pasos (días 8–15)
 
-1. Captura con CameraX y AudioRecord (16 kHz mono, máximo 10 s, relleno con ceros).
-2. Flujo de un gesto en la UI y cableado de `OnnxRuntimeBackend` con progreso/cancelación.
-3. Probar en un teléfono real las pruebas de `telefono.py` (`verificar`, `demo`, `paridad`,
-   `medir`) que siguen pendientes porque `adb devices` sale vacío.
+1. Probar en un teléfono real con cámara y micrófono reales (voz, no silencio) y medir latencias
+   con `telefono.py` (`verificar`, `demo`, `paridad`, `medir`), que siguen pendientes porque
+   `adb devices` no veía ningún teléfono.
+2. Mostrar los tokens conforme llegan (`onTextDelta`) y añadir historial/Room y descarga del modelo.
+3. TTS y accesibilidad.

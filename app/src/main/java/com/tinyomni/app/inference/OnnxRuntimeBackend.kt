@@ -2,6 +2,9 @@ package com.tinyomni.app.inference
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.util.Log
 import com.tinyomni.app.data.ModelStorage
 import com.tinyomni.app.domain.InferenceMode
 import com.tinyomni.app.domain.InferenceRequest
@@ -43,7 +46,9 @@ class OnnxRuntimeBackend(
     override suspend fun run(request: InferenceRequest): InferenceResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             coroutineContext.ensureActive()
+            val t0 = System.nanoTime()
             val eng = ensureEngine()
+            val loadMs = (System.nanoTime() - t0) / 1_000_000.0
 
             val imageFile = File(
                 request.imagePath ?: throw IllegalArgumentException("Falta la ruta de la foto"),
@@ -75,6 +80,13 @@ class OnnxRuntimeBackend(
                 pcm = pcm,
                 onTextDelta = null,
                 isCancelled = { job?.isActive == false },
+            )
+            val wallMs = (System.nanoTime() - t0) / 1_000_000.0
+            Log.i(
+                TAG,
+                "run(${request.mode}): texto=\"${result.text}\" tokens=${result.tokens.size} " +
+                    "parada=${result.stopReason} carga=${"%.0f".format(loadMs)} ms " +
+                    "motor=${"%.0f".format(result.timings.tTotalMs)} ms total=${"%.0f".format(wallMs)} ms",
             )
             InferenceResult(text = result.text, isMock = false)
         }
@@ -110,10 +122,36 @@ class OnnxRuntimeBackend(
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        return BitmapFactory.decodeFile(file.absolutePath, opts)
+        val bitmap = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+        return applyExifRotation(file, bitmap)
+    }
+
+    /** CameraX guarda la orientación en el EXIF del JPEG; BitmapFactory no la aplica. */
+    private fun applyExifRotation(file: File, bitmap: Bitmap): Bitmap {
+        val degrees = try {
+            when (
+                ExifInterface(file.absolutePath).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            ) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } catch (_: Throwable) {
+            0f
+        }
+        if (degrees == 0f) return bitmap
+        val matrix = Matrix().apply { postRotate(degrees) }
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
     }
 
     companion object {
         const val DEFAULT_THREADS = 4
+        private const val TAG = "OnnxRuntimeBackend"
     }
 }

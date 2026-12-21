@@ -1,8 +1,15 @@
 package com.tinyomni.app.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,52 +23,230 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.tinyomni.app.capture.AudioRecorder
+import com.tinyomni.app.capture.CameraBinder
+import com.tinyomni.app.capture.CameraPreview
+import com.tinyomni.app.capture.captureTo
 import com.tinyomni.app.domain.InferenceMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun MainScreen(
     state: MainUiState,
-    onDescribe: () -> Unit,
-    onAsk: () -> Unit,
+    onDescribe: (imagePath: String) -> Unit,
+    onAsk: (imagePath: String, audioPath: String) -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+
+    var hasCamera by remember { mutableStateOf(hasPermission(context, Manifest.permission.CAMERA)) }
+    var hasMic by remember {
+        mutableStateOf(hasPermission(context, Manifest.permission.RECORD_AUDIO))
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        hasCamera = hasPermission(context, Manifest.permission.CAMERA)
+        hasMic = hasPermission(context, Manifest.permission.RECORD_AUDIO)
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasCamera || !hasMic) {
+            permissionLauncher.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO),
+            )
+        }
+    }
+
+    val binder = remember { CameraBinder(context, lifecycleOwner) }
+    val recorder = remember { AudioRecorder() }
+    val capturesDir = remember { File(context.filesDir, "capturas").apply { mkdirs() } }
+
+    var cameraError by remember { mutableStateOf<String?>(null) }
+    var isCapturing by remember { mutableStateOf(false) }
+    var isRecording by remember { mutableStateOf(false) }
+    var pendingPhoto by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            recorder.cancel()
+            binder.unbind()
+        }
+    }
+
+    LaunchedEffect(state.isRunning) {
+        if (state.isRunning) binder.pause() else binder.resume()
+    }
+
+    fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+
+    fun describe() {
+        if (state.isRunning || isCapturing || isRecording) return
+        val capture = binder.imageCapture
+        if (capture == null) {
+            cameraError = "La cámara todavía no está lista"
+            return
+        }
+        isCapturing = true
+        cameraError = null
+        scope.launch {
+            try {
+                val file = File(capturesDir, "foto_${stamp()}.jpg")
+                capture.captureTo(file, ContextCompat.getMainExecutor(context))
+                onDescribe(file.absolutePath)
+            } catch (e: Exception) {
+                cameraError = e.message ?: "No se pudo tomar la foto"
+            } finally {
+                isCapturing = false
+            }
+        }
+    }
+
+    fun ask() {
+        if (state.isRunning || isCapturing) return
+        if (!isRecording) {
+            val capture = binder.imageCapture
+            if (capture == null) {
+                cameraError = "La cámara todavía no está lista"
+                return
+            }
+            isCapturing = true
+            cameraError = null
+            scope.launch {
+                try {
+                    val photo = File(capturesDir, "foto_${stamp()}.jpg")
+                    capture.captureTo(photo, ContextCompat.getMainExecutor(context))
+                    val audio = File(capturesDir, "pregunta_${stamp()}.wav")
+                    recorder.start(audio)
+                    pendingPhoto = photo.absolutePath
+                    isRecording = true
+                } catch (e: Exception) {
+                    cameraError = e.message ?: "No se pudo iniciar la grabación"
+                } finally {
+                    isCapturing = false
+                }
+            }
+        } else {
+            isRecording = false
+            val photo = pendingPhoto
+            pendingPhoto = null
+            scope.launch {
+                val audio = withContext(Dispatchers.IO) { recorder.stop() }
+                if (photo != null && audio != null) {
+                    onAsk(photo, audio.absolutePath)
+                } else {
+                    cameraError = "No se alcanzó a grabar audio"
+                }
+            }
+        }
+    }
+
+    val canDescribe = hasCamera && !state.isRunning && !isCapturing && !isRecording
+    val canAsk = if (isRecording) {
+        true
+    } else {
+        hasCamera && hasMic && !state.isRunning && !isCapturing
+    }
+
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp)
+                .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "TinyOmni-ES",
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                text = "Motor activo: ${state.backendName} (sin modelo real)",
+                text = "Motor: ${state.backendName}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
+                CameraPreview(
+                    binder = binder,
+                    modifier = Modifier.fillMaxSize(),
+                    onError = { cameraError = it.message ?: "Error de cámara" },
+                )
+            }
+
+            if (!hasCamera || !hasMic) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (!hasCamera) {
+                                "Falta permiso de cámara."
+                            } else {
+                                "Falta permiso de micrófono."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TextButton(
+                            onClick = {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.CAMERA,
+                                        Manifest.permission.RECORD_AUDIO,
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text("Dar permiso")
+                        }
+                    }
+                }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    onClick = onDescribe,
-                    enabled = !state.isRunning,
+                    onClick = { describe() },
+                    enabled = canDescribe,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Describir")
                 }
                 Button(
-                    onClick = onAsk,
-                    enabled = !state.isRunning,
+                    onClick = { ask() },
+                    enabled = canAsk,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Preguntar")
+                    Text(if (isRecording) "Detener y preguntar" else "Preguntar")
                 }
             }
 
@@ -75,13 +260,28 @@ fun MainScreen(
                         strokeWidth = 3.dp,
                     )
                     Text(
-                        text = "Procesando…",
+                        text = "Procesando… (la primera vez carga el modelo, tarda unos segundos)",
                         style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
                     )
+                    TextButton(onClick = onCancel) {
+                        Text("Cancelar")
+                    }
                 }
+            } else if (isRecording) {
+                Text(
+                    text = "Grabando… toca «Detener y preguntar» cuando termines (máx. 10 s).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else if (isCapturing) {
+                Text(
+                    text = "Tomando foto…",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
-            state.error?.let { error ->
+            (cameraError ?: state.error)?.let { error ->
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -103,9 +303,9 @@ fun MainScreen(
                     ) {
                         Text(
                             text = if (state.lastMode == InferenceMode.PREGUNTAR) {
-                                "Respuesta simulada (Preguntar)"
+                                "Respuesta (Preguntar)"
                             } else {
-                                "Respuesta simulada (Describir)"
+                                "Respuesta (Describir)"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
@@ -120,3 +320,6 @@ fun MainScreen(
         }
     }
 }
+
+private fun hasPermission(context: Context, permission: String): Boolean =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

@@ -1,6 +1,9 @@
 package com.tinyomni.app.ui
 
 import com.tinyomni.app.domain.InferenceMode
+import com.tinyomni.app.domain.InferenceRequest
+import com.tinyomni.app.domain.InferenceResult
+import com.tinyomni.app.inference.InferenceBackend
 import com.tinyomni.app.inference.MockBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -65,5 +68,47 @@ class MainViewModelTest {
 
         assertEquals(MockBackend.RESPUESTA_PREGUNTAR, viewModel.uiState.value.response)
         assertEquals(InferenceMode.PREGUNTAR, viewModel.uiState.value.lastMode)
+    }
+
+    @Test
+    fun cancelar_detiene_la_inferencia_en_curso() = runTest(dispatcher) {
+        val viewModel = MainViewModel(MockBackend(describeDelayMs = 10_000, askDelayMs = 10_000))
+
+        viewModel.run(InferenceMode.DESCRIBIR)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isRunning)
+
+        viewModel.cancel()
+        runCurrent()
+
+        val finalState = viewModel.uiState.value
+        assertFalse(finalState.isRunning)
+        assertNull(finalState.response)
+        assertNull(finalState.error)
+    }
+
+    @Test
+    fun run_pasa_las_rutas_de_la_foto_y_el_audio_al_backend() = runTest(dispatcher) {
+        var captured: InferenceRequest? = null
+        val backend = object : InferenceBackend {
+            override val name: String = "Falso"
+            override suspend fun run(request: InferenceRequest): InferenceResult {
+                captured = request
+                return InferenceResult(text = "ok")
+            }
+        }
+        val viewModel = MainViewModel(backend)
+
+        viewModel.run(
+            InferenceMode.PREGUNTAR,
+            imagePath = "/tmp/foto.jpg",
+            audioPath = "/tmp/pregunta.wav",
+        )
+        advanceUntilIdle()
+
+        assertEquals(InferenceMode.PREGUNTAR, captured?.mode)
+        assertEquals("/tmp/foto.jpg", captured?.imagePath)
+        assertEquals("/tmp/pregunta.wav", captured?.audioPath)
+        assertEquals("ok", viewModel.uiState.value.response)
     }
 }

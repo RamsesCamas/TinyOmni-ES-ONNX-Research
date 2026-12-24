@@ -5,6 +5,7 @@ import com.tinyomni.app.domain.InferenceRequest
 import com.tinyomni.app.domain.InferenceResult
 import com.tinyomni.app.inference.InferenceBackend
 import com.tinyomni.app.inference.MockBackend
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -92,7 +93,10 @@ class MainViewModelTest {
         var captured: InferenceRequest? = null
         val backend = object : InferenceBackend {
             override val name: String = "Falso"
-            override suspend fun run(request: InferenceRequest): InferenceResult {
+            override suspend fun run(
+                request: InferenceRequest,
+                onTextDelta: ((String) -> Unit)?,
+            ): InferenceResult {
                 captured = request
                 return InferenceResult(text = "ok")
             }
@@ -110,5 +114,64 @@ class MainViewModelTest {
         assertEquals("/tmp/foto.jpg", captured?.imagePath)
         assertEquals("/tmp/pregunta.wav", captured?.audioPath)
         assertEquals("ok", viewModel.uiState.value.response)
+    }
+
+    @Test
+    fun run_muestra_la_respuesta_parcial_mientras_genera() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val backend = object : InferenceBackend {
+            override val name: String = "Falso"
+            override suspend fun run(
+                request: InferenceRequest,
+                onTextDelta: ((String) -> Unit)?,
+            ): InferenceResult {
+                onTextDelta?.invoke("Túnel de ")
+                gate.await()
+                onTextDelta?.invoke("madera")
+                return InferenceResult(text = "Túnel de madera", isMock = false)
+            }
+        }
+        val viewModel = MainViewModel(backend)
+
+        viewModel.run(InferenceMode.DESCRIBIR)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isRunning)
+        assertEquals("Túnel de ", viewModel.uiState.value.response)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isRunning)
+        assertEquals("Túnel de madera", viewModel.uiState.value.response)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun cancelar_borra_la_respuesta_parcial() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val backend = object : InferenceBackend {
+            override val name: String = "Falso"
+            override suspend fun run(
+                request: InferenceRequest,
+                onTextDelta: ((String) -> Unit)?,
+            ): InferenceResult {
+                onTextDelta?.invoke("Texto a medias")
+                gate.await()
+                return InferenceResult(text = "Texto completo", isMock = false)
+            }
+        }
+        val viewModel = MainViewModel(backend)
+
+        viewModel.run(InferenceMode.DESCRIBIR)
+        runCurrent()
+        assertEquals("Texto a medias", viewModel.uiState.value.response)
+
+        viewModel.cancel()
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.isRunning)
+        assertNull(viewModel.uiState.value.response)
+        assertNull(viewModel.uiState.value.error)
     }
 }

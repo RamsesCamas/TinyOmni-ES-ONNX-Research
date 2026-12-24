@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -172,13 +173,21 @@ fun MainScreen(
         hasCamera && hasMic && !state.isRunning && !isCapturing
     }
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(state.response) {
+        if (state.response != null) {
+            withFrameNanos { }
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -260,7 +269,11 @@ fun MainScreen(
                         strokeWidth = 3.dp,
                     )
                     Text(
-                        text = "Procesando… (la primera vez carga el modelo, tarda unos segundos)",
+                        text = if (state.response != null) {
+                            "Generando respuesta…"
+                        } else {
+                            "Procesando… (la primera vez carga el modelo, tarda unos segundos)"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
@@ -296,16 +309,21 @@ fun MainScreen(
             }
 
             state.response?.let { response ->
+                val modeLabel = if (state.lastMode == InferenceMode.PREGUNTAR) {
+                    "Preguntar"
+                } else {
+                    "Describir"
+                }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            text = if (state.lastMode == InferenceMode.PREGUNTAR) {
-                                "Respuesta (Preguntar)"
+                            text = if (state.isRunning) {
+                                "Respondiendo ($modeLabel)…"
                             } else {
-                                "Respuesta (Describir)"
+                                "Respuesta ($modeLabel)"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,

@@ -16,7 +16,10 @@ class MockBackend(
 
     override val name: String = "MockBackend"
 
-    override suspend fun run(request: InferenceRequest): InferenceResult {
+    override suspend fun run(
+        request: InferenceRequest,
+        onTextDelta: ((String) -> Unit)?,
+    ): InferenceResult {
         return when (request.mode) {
             InferenceMode.DESCRIBIR -> {
                 delay(describeDelayMs)

@@ -12,7 +12,10 @@ interface InferenceBackend {
     val name: String
 
     /** Ejecuta una consulta. Debe ser cancelable (corrutina). */
-    suspend fun run(request: InferenceRequest): InferenceResult
+    suspend fun run(
+        request: InferenceRequest,
+        onTextDelta: ((String) -> Unit)? = null,
+    ): InferenceResult
 
     /** Libera las sesiones o recursos del motor. */
     fun close() {}

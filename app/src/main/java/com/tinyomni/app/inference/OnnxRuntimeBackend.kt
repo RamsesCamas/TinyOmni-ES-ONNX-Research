@@ -43,7 +43,10 @@ class OnnxRuntimeBackend(
     @Volatile
     private var engine: TinyOmniEngine? = null
 
-    override suspend fun run(request: InferenceRequest): InferenceResult = withContext(Dispatchers.Default) {
+    override suspend fun run(
+        request: InferenceRequest,
+        onTextDelta: ((String) -> Unit)?,
+    ): InferenceResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             coroutineContext.ensureActive()
             val t0 = System.nanoTime()
@@ -78,7 +81,7 @@ class OnnxRuntimeBackend(
                 mode = request.mode,
                 imageU8 = imageU8,
                 pcm = pcm,
-                onTextDelta = null,
+                onTextDelta = onTextDelta,
                 isCancelled = { job?.isActive == false },
             )
             val wallMs = (System.nanoTime() - t0) / 1_000_000.0

@@ -44,14 +44,27 @@ class MainViewModel(
             try {
                 val result = backend.run(
                     InferenceRequest(mode = mode, imagePath = imagePath, audioPath = audioPath),
-                )
+                ) { delta ->
+                    // El motor emite desde su hilo; StateFlow.update es atómico y seguro.
+                    _uiState.update { state ->
+                        if (state.isRunning && state.lastMode == mode) {
+                            state.copy(response = (state.response ?: "") + delta)
+                        } else {
+                            state
+                        }
+                    }
+                }
                 _uiState.update { it.copy(isRunning = false, response = result.text) }
             } catch (e: CancellationException) {
-                _uiState.update { it.copy(isRunning = false) }
+                _uiState.update { it.copy(isRunning = false, response = null) }
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isRunning = false, error = e.message ?: "Falló la inferencia")
+                    it.copy(
+                        isRunning = false,
+                        response = null,
+                        error = e.message ?: "Falló la inferencia",
+                    )
                 }
             } finally {
                 job = null

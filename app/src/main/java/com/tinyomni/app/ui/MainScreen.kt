@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.tinyomni.app.accessibility.ProcessingFeedback
+import com.tinyomni.app.accessibility.SpeechChunker
+import com.tinyomni.app.accessibility.TtsSpeaker
 import com.tinyomni.app.capture.AudioRecorder
 import com.tinyomni.app.capture.CameraBinder
 import com.tinyomni.app.capture.CameraPreview
@@ -86,6 +89,9 @@ fun MainScreen(
     val binder = remember { CameraBinder(context, lifecycleOwner) }
     val recorder = remember { AudioRecorder() }
     val capturesDir = remember { File(context.filesDir, "capturas").apply { mkdirs() } }
+    val speaker = remember { TtsSpeaker(context) }
+    val feedback = remember { ProcessingFeedback(context) }
+    val chunker = remember { SpeechChunker() }
 
     var cameraError by remember { mutableStateOf<String?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
@@ -96,11 +102,31 @@ fun MainScreen(
         onDispose {
             recorder.cancel()
             binder.unbind()
+            speaker.shutdown()
+            feedback.release()
         }
     }
 
     LaunchedEffect(state.isRunning) {
         if (state.isRunning) binder.pause() else binder.resume()
+    }
+
+    // Aviso accesible al empezar (tono + vibración) y silencio si se cancela o falla.
+    LaunchedEffect(state.isRunning) {
+        if (state.isRunning) {
+            speaker.stop()
+            chunker.reset()
+            feedback.processingStart()
+        } else if (state.response == null) {
+            speaker.stop()
+        }
+    }
+
+    // Lee en voz alta la respuesta por trozos conforme llega; al terminar lee el resto.
+    LaunchedEffect(state.response, state.isRunning) {
+        val text = state.response ?: return@LaunchedEffect
+        val chunk = chunker.next(text, final = !state.isRunning) ?: return@LaunchedEffect
+        speaker.speak(chunk)
     }
 
     fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())

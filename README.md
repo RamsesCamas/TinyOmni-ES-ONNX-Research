@@ -20,10 +20,18 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
   texto token a token, `MainViewModel` lo va acumulando en `response` y `MainScreen` muestra
   «Generando respuesta…» / «Respondiendo (modo)…» mientras llega. Al terminar se reemplaza por el
   texto final y, si se cancela, se borra lo parcial. La pantalla baja sola para seguir el texto.
+- **Accesibilidad inicial** (`accessibility/`):
+  - `ProcessingFeedback`: al empezar a procesar suena un tono corto y vibra una vez para avisar
+    sin depender de la pantalla (requiere permiso `VIBRATE`).
+  - `TtsSpeaker`: lee la respuesta en voz alta con el TTS de Android (`es-ES`, con idioma del
+    sistema como respaldo). Si el teléfono no tiene voz disponible, la app sigue funcionando sin voz.
+  - `SpeechChunker`: parte la respuesta en frases o trozos conforme llega y se los pasa al TTS,
+    así la persona empieza a oírla antes de que el modelo termine; al final lee el resto. Si se
+    cancela, se calla la voz.
 - `OnnxRuntimeBackend` aplica la rotación EXIF del JPEG de CameraX y escribe en logcat
   `OnnxRuntimeBackend: run(...)` con el tiempo de carga, el tiempo de motor y el total.
-- Pruebas: **38 pruebas unitarias JVM** (incluye `WavWriterTest`, cancelación, paso de rutas y
-  respuesta parcial en `MainViewModelTest`). `MockBackend` y sus pruebas se conservan.
+- Pruebas: **43 pruebas unitarias JVM** (incluye `WavWriterTest`, cancelación, paso de rutas,
+  respuesta parcial y `SpeechChunkerTest`). `MockBackend` y sus pruebas se conservan.
 - Probado en el emulador Pixel_5 (x86_64, 4 GB, `-no-audio`):
   - Describir: carga 20 s + motor 11 s (total ~31 s) y respuesta correcta sobre la escena virtual.
   - Preguntar: WAV válido de 8,0 s (256 044 bytes) y respuesta en ~30 s con el modelo ya cargado.
@@ -44,7 +52,7 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
     los dos EOS y detokenizador byte-level con búfer UTF-8 (`Tokenizer`, `GreedyRules`).
   - `OnnxRuntimeBackend` implementa `InferenceBackend` leyendo foto y WAV de disco.
 - Pruebas:
-  - 38 pruebas unitarias JVM en la fase de motor + captura + streaming (antes 32 con el motor).
+  - 43 pruebas unitarias JVM en la fase de motor + captura + streaming + accesibilidad (antes 32).
   - Pruebas instrumentadas `androidTest` con el golden q4 en `app/src/androidTest/assets/golden/`:
     `GoldenParityTest` (paridad con teacher forcing, `tie_margin` 0.5, exige ≥ 4/5 casos),
     `DetokenizerDeviceTest` (11/11 casos de `detok_cases.json`) y `FotoRealDeviceTest`
@@ -63,6 +71,7 @@ No incluye todavía Room/DataStore, descarga del modelo, TTS ni accesibilidad
 
 ```
 app/src/main/java/com/tinyomni/app/
+├── accessibility/ TtsSpeaker (voz), SpeechChunker (frases para TTS), ProcessingFeedback (tono + vibración)
 ├── capture/      CameraCapture (CameraBinder + preview), AudioRecorder, WavWriter
 ├── data/         ModelStorage, Npy (lector .npy)
 ├── domain/       InferenceMode, InferenceRequest, InferenceResult
@@ -83,21 +92,24 @@ evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de 
 2. Conceder permisos de cámara y micrófono (la app los pide al abrir; también se pueden dar con
    `adb shell pm grant com.tinyomni.app android.permission.CAMERA` y
    `adb shell pm grant com.tinyomni.app android.permission.RECORD_AUDIO`).
-3. **Describir**: toca una vez; toma la foto y la respuesta va apareciendo mientras se genera.
+3. **Describir**: toca una vez; toma la foto. Suena un aviso y vibra, la respuesta se muestra
+   mientras se genera y se va leyendo en voz alta por frases.
 4. **Preguntar**: primer toque = foto + inicio de grabación; segundo toque («Detener y preguntar»)
-   = fin de grabación + inferencia con foto y audio, también con respuesta en vivo.
+   = fin de grabación + inferencia con foto y audio, también con respuesta en vivo y leída por TTS.
 5. Las capturas quedan en la carpeta privada `files/capturas/` de la app
    (`foto_*.jpg` y `pregunta_*.wav`); se pueden listar con
    `adb shell run-as com.tinyomni.app ls -la files/capturas`.
 6. Tiempos de inferencia en logcat:
    `adb logcat -s OnnxRuntimeBackend:I`.
+7. Voz y aviso de procesando:
+   `adb logcat -s TtsSpeaker:V ProcessingFeedback:V`.
 
 ## Compilar y probar
 
 Requisitos: JDK 17 o superior y Android SDK (platform 34).
 
 ```bash
-./gradlew testDebugUnitTest                    # 38 pruebas unitarias JVM
+./gradlew testDebugUnitTest                    # 43 pruebas unitarias JVM
 ./gradlew assembleDebug                        # APK debug en app/build/outputs/apk/debug/
 ./gradlew assembleDebugAndroidTest             # APK de pruebas instrumentadas
 ```
@@ -149,8 +161,8 @@ cada corrida se escribe también en `files/resultados/` del dispositivo
 
 ## Próximos pasos (días 8–15)
 
-1. Probar en un teléfono real con cámara y micrófono reales (voz, no silencio) y medir latencias
-   con `telefono.py` (`verificar`, `demo`, `paridad`, `medir`), que siguen pendientes porque
-   `adb devices` no veía ningún teléfono.
-2. Añadir historial/Room y descarga del modelo.
-3. TTS y accesibilidad.
+1. Probar mañana en un teléfono real: cámara, micrófono con voz real, TTS en español y aviso de
+   vibración; medir latencias con `telefono.py` (`verificar`, `demo`, `paridad`, `medir`), que
+   siguen pendientes porque `adb devices` no veía ningún teléfono.
+2. Mejorar accesibilidad (etiquetas para TalkBack, ajustar volumen/velocidad de voz).
+3. Añadir historial/Room y descarga del modelo.

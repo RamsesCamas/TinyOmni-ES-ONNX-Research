@@ -13,8 +13,10 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
 - Permisos `CAMERA` y `RECORD_AUDIO` declarados en el manifest y pedidos al abrir la app.
 - Flujo en `MainScreen.kt`:
   - **Describir**: toma una foto y lanza la inferencia.
-  - **Preguntar**: el primer toque toma la foto y empieza a grabar; el botón cambia a
-    «Detener y preguntar» y el segundo toque detiene la grabación y lanza la inferencia con foto + WAV.
+  - **Preguntar**: el primer toque empieza a grabar de inmediato (AudioRecord, doble vibración de
+    aviso), el botón cambia a «Detener y preguntar» y el segundo toque detiene la grabación, toma
+    la foto (para que coincida con lo que se muestra mientras se pregunta) y lanza la inferencia
+    con foto + WAV.
   - **Cancelar** detiene la inferencia en curso. Los errores se muestran en pantalla.
 - **Respuesta en vivo**: `InferenceBackend.run` recibe un callback `onTextDelta`; el motor emite el
   texto token a token, `MainViewModel` lo va acumulando en `response` y `MainScreen` muestra
@@ -22,7 +24,8 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
   texto final y, si se cancela, se borra lo parcial. La pantalla baja sola para seguir el texto.
 - **Accesibilidad inicial** (`accessibility/`):
   - `ProcessingFeedback`: al empezar a procesar suena un tono corto y vibra una vez para avisar
-    sin depender de la pantalla (requiere permiso `VIBRATE`).
+    sin depender de la pantalla (requiere permiso `VIBRATE`). Además vibra dos veces al empezar a
+    grabar y una vez al terminar, para saber cuándo hablar sin ver la pantalla.
   - `TtsSpeaker`: lee la respuesta en voz alta con el TTS de Android (`es-ES`, con idioma del
     sistema como respaldo). Si el teléfono no tiene voz disponible, la app sigue funcionando sin voz.
   - `SpeechChunker`: parte la respuesta en frases o trozos conforme llega y se los pasa al TTS,
@@ -106,8 +109,9 @@ evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de 
    `adb shell pm grant com.tinyomni.app android.permission.RECORD_AUDIO`).
 4. **Describir**: toca una vez; toma la foto. Suena un aviso y vibra, la respuesta se muestra
    mientras se genera y se va leyendo en voz alta por frases.
-5. **Preguntar**: primer toque = foto + inicio de grabación; segundo toque («Detener y preguntar»)
-   = fin de grabación + inferencia con foto y audio, también con respuesta en vivo y leída por TTS.
+5. **Preguntar**: primer toque = empieza a grabar (doble vibración; hablar cuando aparezca
+   «Grabando…»); segundo toque («Detener y preguntar») = fin de grabación (vibración corta), toma
+   la foto y lanza la inferencia con foto y audio, también con respuesta en vivo y leída por TTS.
 6. Las capturas quedan en la carpeta privada `files/capturas/` de la app
    (`foto_*.jpg` y `pregunta_*.wav`); se pueden listar con
    `adb shell run-as com.tinyomni.app ls -la files/capturas`.

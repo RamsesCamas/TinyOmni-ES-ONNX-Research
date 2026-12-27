@@ -98,7 +98,7 @@ fun MainScreen(
     var cameraError by remember { mutableStateOf<String?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
     var isRecording by remember { mutableStateOf(false) }
-    var pendingPhoto by remember { mutableStateOf<String?>(null) }
+    var pendingAudio by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -158,37 +158,44 @@ fun MainScreen(
     fun ask() {
         if (state.isRunning || isCapturing) return
         if (!isRecording) {
-            val capture = binder.imageCapture
-            if (capture == null) {
-                cameraError = "La cámara todavía no está lista"
+            // Graba primero: así la pregunta se captura completa desde el primer toque.
+            val audio = File(capturesDir, "pregunta_${stamp()}.wav")
+            cameraError = null
+            try {
+                speaker.stop()
+                recorder.start(audio)
+            } catch (e: Exception) {
+                cameraError = e.message ?: "No se pudo iniciar la grabación"
                 return
             }
+            pendingAudio = audio.absolutePath
+            isRecording = true
+            feedback.recordingStart()
+        } else {
+            isRecording = false
+            feedback.recordingStop()
+            val audioPath = pendingAudio
+            pendingAudio = null
             isCapturing = true
             cameraError = null
             scope.launch {
                 try {
-                    val photo = File(capturesDir, "foto_${stamp()}.jpg")
-                    capture.captureTo(photo, ContextCompat.getMainExecutor(context))
-                    val audio = File(capturesDir, "pregunta_${stamp()}.wav")
-                    recorder.start(audio)
-                    pendingPhoto = photo.absolutePath
-                    isRecording = true
+                    // La foto se toma al terminar la pregunta: coincide con lo que se está mostrando.
+                    val audio = withContext(Dispatchers.IO) { recorder.stop() }
+                    val capture = binder.imageCapture
+                    if (audio == null || audioPath == null) {
+                        cameraError = "No se alcanzó a grabar audio"
+                    } else if (capture == null) {
+                        cameraError = "La cámara todavía no está lista"
+                    } else {
+                        val photo = File(capturesDir, "foto_${stamp()}.jpg")
+                        capture.captureTo(photo, ContextCompat.getMainExecutor(context))
+                        onAsk(photo.absolutePath, audio.absolutePath)
+                    }
                 } catch (e: Exception) {
-                    cameraError = e.message ?: "No se pudo iniciar la grabación"
+                    cameraError = e.message ?: "No se pudo tomar la foto"
                 } finally {
                     isCapturing = false
-                }
-            }
-        } else {
-            isRecording = false
-            val photo = pendingPhoto
-            pendingPhoto = null
-            scope.launch {
-                val audio = withContext(Dispatchers.IO) { recorder.stop() }
-                if (photo != null && audio != null) {
-                    onAsk(photo, audio.absolutePath)
-                } else {
-                    cameraError = "No se alcanzó a grabar audio"
                 }
             }
         }
@@ -350,7 +357,7 @@ fun MainScreen(
                 }
             } else if (isRecording) {
                 Text(
-                    text = "Grabando… toca «Detener y preguntar» cuando termines (máx. 10 s).",
+                    text = "Grabando… habla ahora. Toca «Detener y preguntar» cuando termines (máx. 10 s).",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

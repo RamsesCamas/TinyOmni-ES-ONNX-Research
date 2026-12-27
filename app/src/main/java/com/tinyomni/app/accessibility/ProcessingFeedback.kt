@@ -29,17 +29,29 @@ class ProcessingFeedback(context: Context) {
     fun processingStart() {
         Log.d(TAG, "aviso de procesando")
         runCatching { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 150) }
-        runCatching {
-            val v = vibrator
-            if (v?.hasVibrator() == true) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    v.vibrate(
-                        VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE),
-                    )
-                } else {
-                    @Suppress("DEPRECATION")
-                    v.vibrate(80)
-                }
+        runCatching { vibrate(longArrayOf(0, 80), -1) }
+    }
+
+    /** Doble pulso corto: el micrófono ya está grabando y se puede hablar. */
+    fun recordingStart() {
+        Log.d(TAG, "aviso de grabando")
+        runCatching { vibrate(longArrayOf(0, 45, 90, 45), -1) }
+    }
+
+    /** Un pulso corto: la grabación terminó y la app va a tomar la foto y procesar. */
+    fun recordingStop() {
+        Log.d(TAG, "aviso de fin de grabación")
+        runCatching { vibrate(longArrayOf(0, 35), -1) }
+    }
+
+    private fun vibrate(pattern: LongArray, repeat: Int) {
+        val v = vibrator ?: return
+        if (v.hasVibrator()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createWaveform(pattern, repeat))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(pattern, repeat)
             }
         }
     }

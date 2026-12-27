@@ -8,5 +8,6 @@
 .externalNativeBuild/
 .cxx/
 /app/build/
+/app/src/main/assets/models/
 *.keystore
 *.jks

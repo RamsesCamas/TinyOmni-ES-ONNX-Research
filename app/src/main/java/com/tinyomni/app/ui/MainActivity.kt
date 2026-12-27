@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.tinyomni.app.data.ModelInstaller
 import com.tinyomni.app.data.ModelStorage
 import com.tinyomni.app.domain.InferenceMode
 import com.tinyomni.app.inference.OnnxRuntimeBackend
@@ -20,8 +21,10 @@ class MainActivity : ComponentActivity() {
             initializer {
                 val external = getExternalFilesDir(null)
                     ?: error("getExternalFilesDir(null) devolvió null")
+                val storage = ModelStorage.fromExternalFilesDir(external)
                 MainViewModel(
-                    OnnxRuntimeBackend(ModelStorage.fromExternalFilesDir(external)),
+                    backend = OnnxRuntimeBackend(storage),
+                    modelInstaller = ModelInstaller(applicationContext, storage),
                 )
             }
         }
@@ -45,6 +48,7 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     onCancel = { viewModel.cancel() },
+                    onRetryPrepare = { viewModel.prepareModel() },
                 )
             }
         }

@@ -48,6 +48,12 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    androidResources {
+        // Los pesos van sin comprimir dentro del APK: ya son datos binarios y así la copia
+        // inicial del modelo al teléfono es más rápida.
+        noCompress += listOf("onnx", "onnx_data")
+    }
 }
 
 dependencies {

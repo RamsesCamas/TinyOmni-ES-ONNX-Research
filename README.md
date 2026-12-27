@@ -28,6 +28,12 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
   - `SpeechChunker`: parte la respuesta en frases o trozos conforme llega y se los pasa al TTS,
     así la persona empieza a oírla antes de que el modelo termine; al final lee el resto. Si se
     cancela, se calla la voz.
+- **Modelo incluido en el APK**: los archivos de q4 (`prompts.json`, `tokenizer.json` y los 4
+  grafos con sus `.onnx_data`, ~883 MB) están en `app/src/main/assets/models/`. En el primer
+  arranque `ModelInstaller` los copia solo a `getExternalFilesDir(null)/models` mostrando
+  «Preparando el modelo…»; después `ModelStorage` comprueba que estén completos. La carpeta de
+  assets no se sube a git (está en `.gitignore`) por el tamaño, pero sí va dentro del APK debug
+  (que queda de ~1 GB).
 - `OnnxRuntimeBackend` aplica la rotación EXIF del JPEG de CameraX y escribe en logcat
   `OnnxRuntimeBackend: run(...)` con el tiempo de carga, el tiempo de motor y el total.
 - Pruebas: **43 pruebas unitarias JVM** (incluye `WavWriterTest`, cancelación, paso de rutas,
@@ -36,6 +42,8 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
   - Describir: carga 20 s + motor 11 s (total ~31 s) y respuesta correcta sobre la escena virtual.
   - Preguntar: WAV válido de 8,0 s (256 044 bytes) y respuesta en ~30 s con el modelo ya cargado.
   - El audio del emulador iba en silencio por `-no-audio`; falta probar voz real en teléfono.
+  - Prueba de instalación limpia (`-wipe-data`) con el modelo dentro del APK: el primer arranque
+    copió todo solo y Describir respondió y se leyó por TTS sin pasos manuales.
 
 ## Estado (semana 1, días 1–5)
 
@@ -64,8 +72,8 @@ Proyecto de la pasantía: app Android (Kotlin + Jetpack Compose, `minSdk 29`) pa
     margen 0.0507 < 0.5 y aceptado como `tie_accepted`), detokenizador 11/11 y foto real 2/2.
     Evidencia en `evidencias/semana1/`.
 
-No incluye todavía Room/DataStore, descarga del modelo, TTS ni accesibilidad
-(días 8–15 del plan).
+No incluye todavía Room/DataStore, descarga remota del modelo (hoy va dentro del APK), etiquetas
+para TalkBack ni descarga de voces del TTS (días 8–15 del plan).
 
 ## Estructura
 
@@ -73,7 +81,7 @@ No incluye todavía Room/DataStore, descarga del modelo, TTS ni accesibilidad
 app/src/main/java/com/tinyomni/app/
 ├── accessibility/ TtsSpeaker (voz), SpeechChunker (frases para TTS), ProcessingFeedback (tono + vibración)
 ├── capture/      CameraCapture (CameraBinder + preview), AudioRecorder, WavWriter
-├── data/         ModelStorage, Npy (lector .npy)
+├── data/         ModelStorage, ModelInstaller (copia el modelo de assets), Npy (lector .npy)
 ├── domain/       InferenceMode, InferenceRequest, InferenceResult
 ├── inference/    InferenceBackend, MockBackend, TinyOmniEngine, OnnxRuntimeBackend,
 │                 TinyOmniPrompts, Tokenizer (Detokenizer + Utf8Stream), ImagePreprocess,
@@ -88,20 +96,24 @@ evidencias/semana1/capturas/  extractos legibles en PNG usados en el reporte de 
 
 ## Uso de la app
 
-1. Instalar el APK debug e iniciar `com.tinyomni.app/.ui.MainActivity`.
-2. Conceder permisos de cámara y micrófono (la app los pide al abrir; también se pueden dar con
+1. Abrir la carpeta `tinyomni-app` en Android Studio, conectar el teléfono con depuración USB y
+   pulsar **Run** (o instalar `app/build/outputs/apk/debug/app-debug.apk`). El APK ya trae el modelo
+   dentro: no hay que copiar archivos con `adb` ni tocar el modelo.
+2. En el primer arranque la app muestra «Preparando el modelo (solo la primera vez)…» y copia
+   ~883 MB a su carpeta (dejar ~2 GB libres en el teléfono). Tarda unos segundos y solo pasa una vez.
+3. Conceder permisos de cámara y micrófono (la app los pide al abrir; también se pueden dar con
    `adb shell pm grant com.tinyomni.app android.permission.CAMERA` y
    `adb shell pm grant com.tinyomni.app android.permission.RECORD_AUDIO`).
-3. **Describir**: toca una vez; toma la foto. Suena un aviso y vibra, la respuesta se muestra
+4. **Describir**: toca una vez; toma la foto. Suena un aviso y vibra, la respuesta se muestra
    mientras se genera y se va leyendo en voz alta por frases.
-4. **Preguntar**: primer toque = foto + inicio de grabación; segundo toque («Detener y preguntar»)
+5. **Preguntar**: primer toque = foto + inicio de grabación; segundo toque («Detener y preguntar»)
    = fin de grabación + inferencia con foto y audio, también con respuesta en vivo y leída por TTS.
-5. Las capturas quedan en la carpeta privada `files/capturas/` de la app
+6. Las capturas quedan en la carpeta privada `files/capturas/` de la app
    (`foto_*.jpg` y `pregunta_*.wav`); se pueden listar con
    `adb shell run-as com.tinyomni.app ls -la files/capturas`.
-6. Tiempos de inferencia en logcat:
+7. Tiempos de inferencia en logcat:
    `adb logcat -s OnnxRuntimeBackend:I`.
-7. Voz y aviso de procesando:
+8. Voz y aviso de procesando:
    `adb logcat -s TtsSpeaker:V ProcessingFeedback:V`.
 
 ## Compilar y probar
@@ -124,10 +136,11 @@ En Windows:
 
 ## Dónde van los archivos del modelo
 
-No van dentro del APK. En desarrollo se copian a `getExternalFilesDir(null)/models`:
+El modelo q4 va dentro del proyecto en `app/src/main/assets/models/` (carpeta ignorada por git
+porque pesa ~883 MB; se copia desde `TinyOmni-ES_pasantia_Santaella/modelo`):
 
 ```
-models/
+app/src/main/assets/models/
 ├── prompts.json
 ├── tokenizer.json
 └── q4/
@@ -137,16 +150,20 @@ models/
     └── decoder.onnx + .onnx_data
 ```
 
-`ModelStorage` comprueba si una variante está completa.
+Al compilar, esos archivos quedan dentro del APK sin comprimir (`noCompress` para `.onnx` y
+`.onnx_data`). En el primer arranque `ModelInstaller` los copia a `getExternalFilesDir(null)/models`
+y deja el marcador `.model_ready`; `ModelStorage` comprueba que la variante esté completa. Si la
+copia se corta, al siguiente arranque se repite. Para desarrollo también se pueden seguir poniendo
+a mano en `Android/data/com.tinyomni.app/files/models/`.
 
 ## Pruebas instrumentadas (teléfono o emulador)
 
 `GoldenParityTest` y `DetokenizerDeviceTest` leen los modelos de
 `/sdcard/Android/data/com.tinyomni.app/files/models/` (externo de la app), no de los assets.
-En el emulador Pixel_5 se copió q4 desde `/data/local/tmp/tinyomni/pkg/onnx/q4` y se pasaron
-`prompts.json` y `tokenizer.json` con `adb push`; después hubo que ajustar el dueño de los
-archivos al UID de la app (`adb root` + `chown -R <uid>:ext_data_rw .../models`) porque si no
-la app no los veía bajo `/sdcard/Android/data/`.
+En un dispositivo o emulador recién instalado basta abrir la app una vez para que `ModelInstaller`
+los copie ahí. La copia manual anterior era desde `/data/local/tmp/tinyomni/pkg/onnx/q4` con
+`prompts.json` y `tokenizer.json` por `adb push`, ajustando el dueño al UID de la app (`adb root` +
+`chown -R <uid>:ext_data_rw .../models`) si no los veía bajo `/sdcard/Android/data/`.
 
 ```powershell
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -161,8 +178,8 @@ cada corrida se escribe también en `files/resultados/` del dispositivo
 
 ## Próximos pasos (días 8–15)
 
-1. Probar mañana en un teléfono real: cámara, micrófono con voz real, TTS en español y aviso de
+1. Probar en un teléfono real: cámara, micrófono con voz real, TTS en español y aviso de
    vibración; medir latencias con `telefono.py` (`verificar`, `demo`, `paridad`, `medir`), que
    siguen pendientes porque `adb devices` no veía ningún teléfono.
 2. Mejorar accesibilidad (etiquetas para TalkBack, ajustar volumen/velocidad de voz).
-3. Añadir historial/Room y descarga del modelo.
+3. Añadir historial/Room y, más adelante, descarga del modelo para no cargar ~883 MB en el APK.

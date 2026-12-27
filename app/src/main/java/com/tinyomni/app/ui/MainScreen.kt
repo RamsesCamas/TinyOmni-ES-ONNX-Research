@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ fun MainScreen(
     onDescribe: (imagePath: String) -> Unit,
     onAsk: (imagePath: String, audioPath: String) -> Unit,
     onCancel: () -> Unit,
+    onRetryPrepare: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -192,11 +194,13 @@ fun MainScreen(
         }
     }
 
-    val canDescribe = hasCamera && !state.isRunning && !isCapturing && !isRecording
+    val canDescribe = state.modelReady && !state.isPreparingModel &&
+        hasCamera && !state.isRunning && !isCapturing && !isRecording
     val canAsk = if (isRecording) {
         true
     } else {
-        hasCamera && hasMic && !state.isRunning && !isCapturing
+        state.modelReady && !state.isPreparingModel &&
+            hasCamera && hasMic && !state.isRunning && !isCapturing
     }
 
     val scrollState = rememberScrollState()
@@ -232,6 +236,43 @@ fun MainScreen(
                     modifier = Modifier.fillMaxSize(),
                     onError = { cameraError = it.message ?: "Error de cámara" },
                 )
+            }
+
+            if (!state.modelReady) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (state.isPreparingModel) {
+                            Text(
+                                text = "Preparando el modelo (solo la primera vez)…",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            state.modelStatus?.let { status ->
+                                Text(
+                                    text = status,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            Text(
+                                text = "No se pudo preparar el modelo" +
+                                    (state.modelError?.let { ": $it" } ?: ""),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            TextButton(onClick = onRetryPrepare) {
+                                Text("Reintentar")
+                            }
+                        }
+                    }
+                }
             }
 
             if (!hasCamera || !hasMic) {

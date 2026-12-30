@@ -48,6 +48,7 @@ import com.tinyomni.app.capture.CameraBinder
 import com.tinyomni.app.capture.CameraPreview
 import com.tinyomni.app.capture.captureTo
 import com.tinyomni.app.domain.InferenceMode
+import com.tinyomni.app.domain.ModelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,6 +132,29 @@ fun MainScreen(
         speaker.speak(chunk)
     }
 
+    // Anuncia cada fase del modelo (preparando, cargando motor, listo o error).
+    // Los cambios de mensaje dentro de PreparingModel no repiten el aviso.
+    val modelAnnouncement = when (val ms = state.modelState) {
+        ModelState.Idle -> null
+        is ModelState.PreparingModel -> "Preparando el modelo"
+        ModelState.LoadingEngine -> "Cargando el motor"
+        ModelState.Ready -> "Modelo listo"
+        is ModelState.Failed -> "No se pudo cargar el modelo. ${ms.message}"
+    }
+    LaunchedEffect(modelAnnouncement) {
+        if (modelAnnouncement != null) speaker.speak(modelAnnouncement, flush = true)
+    }
+
+    // Si se toca Describir o Preguntar antes de Listo, se avisa que la consulta queda en espera.
+    LaunchedEffect(state.isWaitingForModel) {
+        if (state.isWaitingForModel) {
+            speaker.speak(
+                "El modelo todavía se está cargando. Tu consulta se hará en cuanto esté listo.",
+                flush = true,
+            )
+        }
+    }
+
     fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
 
     fun describe() {
@@ -201,13 +225,14 @@ fun MainScreen(
         }
     }
 
-    val canDescribe = state.modelReady && !state.isPreparingModel &&
-        hasCamera && !state.isRunning && !isCapturing && !isRecording
+    // Mientras el modelo se prepara o carga, los botones siguen activos: el toque queda en
+    // espera y la consulta se hace al llegar a Listo. Solo se bloquean si la carga falló.
+    val modelFailed = state.modelState is ModelState.Failed
+    val canDescribe = !modelFailed && hasCamera && !state.isRunning && !isCapturing && !isRecording
     val canAsk = if (isRecording) {
         true
     } else {
-        state.modelReady && !state.isPreparingModel &&
-            hasCamera && hasMic && !state.isRunning && !isCapturing
+        !modelFailed && hasCamera && hasMic && !state.isRunning && !isCapturing
     }
 
     val scrollState = rememberScrollState()
@@ -236,6 +261,20 @@ fun MainScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                text = when (state.modelState) {
+                    ModelState.Ready -> "Modelo listo"
+                    is ModelState.Failed -> "Error al cargar el modelo"
+                    ModelState.Idle, is ModelState.PreparingModel, ModelState.LoadingEngine ->
+                        "Cargando el modelo…"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.modelState is ModelState.Ready) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
 
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f)) {
                 CameraPreview(
@@ -245,7 +284,7 @@ fun MainScreen(
                 )
             }
 
-            if (!state.modelReady) {
+            if (state.modelState !is ModelState.Ready) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -255,28 +294,42 @@ fun MainScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (state.isPreparingModel) {
-                            Text(
-                                text = "Preparando el modelo (solo la primera vez)…",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            state.modelStatus?.let { status ->
+                        when (val ms = state.modelState) {
+                            is ModelState.PreparingModel -> {
                                 Text(
-                                    text = status,
+                                    text = "Preparando el modelo (solo la primera vez)…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = ms.message,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        } else {
-                            Text(
-                                text = "No se pudo preparar el modelo" +
-                                    (state.modelError?.let { ": $it" } ?: ""),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            TextButton(onClick = onRetryPrepare) {
-                                Text("Reintentar")
+                            ModelState.Idle, ModelState.LoadingEngine -> {
+                                Text(
+                                    text = "Cargando el motor…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = "Creando las sesiones y calentando el modelo. " +
+                                        "Ya puedes tocar Describir o Preguntar: la consulta espera a que esté listo.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
+                            is ModelState.Failed -> {
+                                Text(
+                                    text = "No se pudo cargar el modelo: ${ms.message}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                TextButton(onClick = onRetryPrepare) {
+                                    Text("Reintentar")
+                                }
+                            }
+                            ModelState.Ready -> Unit
                         }
                     }
                 }
@@ -343,10 +396,11 @@ fun MainScreen(
                         strokeWidth = 3.dp,
                     )
                     Text(
-                        text = if (state.response != null) {
-                            "Generando respuesta…"
-                        } else {
-                            "Procesando… (la primera vez carga el modelo, tarda unos segundos)"
+                        text = when {
+                            state.isWaitingForModel ->
+                                "Esperando a que el modelo esté listo… tu consulta se hará en cuanto termine."
+                            state.response != null -> "Generando respuesta…"
+                            else -> "Procesando…"
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),

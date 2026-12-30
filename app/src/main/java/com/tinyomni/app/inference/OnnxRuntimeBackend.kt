@@ -22,26 +22,24 @@ import kotlin.math.min
 /**
  * Implementación real de [InferenceBackend] con [TinyOmniEngine] (ONNX Runtime, q4 por defecto).
  *
- * El motor se carga perezosamente en el primer `run()` porque abrir las 4 sesiones tarda varios
- * segundos y consume ~1 GB de RAM. Las inferencias se serializan con un [Mutex] (las sesiones de
- * ORT no se usan en paralelo aquí) y corren en [Dispatchers.Default].
+ * Ya NO crea ni cierra el motor: lo recibe de [engineProvider], que espera al motor compartido
+ * de `TinyOmniApplication` (cargado una sola vez por proceso y ya caliente). Así `run()` no
+ * paga la carga de las 4 sesiones; el tiempo de espera al proveedor se registra como `carga`.
+ *
+ * Las inferencias se serializan con un [Mutex] (las sesiones de ORT no se usan en paralelo aquí)
+ * y corren en [Dispatchers.Default].
  *
  * Las rutas de [InferenceRequest] apuntan a una foto en disco y, en Preguntar, a un WAV PCM de
- * 16 bits, mono, 16 kHz de como máximo 10 s. La captura con CameraX/AudioRecord llega en los
- * días 6–8; este backend ya permite probar el motor con archivos.
+ * 16 bits, mono, 16 kHz de como máximo 10 s.
  */
 class OnnxRuntimeBackend(
-    private val storage: ModelStorage,
+    private val engineProvider: suspend () -> TinyOmniEngine,
     private val variant: String = ModelStorage.DEFAULT_VARIANT,
-    private val threads: Int = DEFAULT_THREADS,
 ) : InferenceBackend {
 
     override val name: String = "TinyOmni $variant (ONNX Runtime)"
 
     private val mutex = Mutex()
-
-    @Volatile
-    private var engine: TinyOmniEngine? = null
 
     override suspend fun run(
         request: InferenceRequest,
@@ -50,7 +48,7 @@ class OnnxRuntimeBackend(
         mutex.withLock {
             coroutineContext.ensureActive()
             val t0 = System.nanoTime()
-            val eng = ensureEngine()
+            val eng = engineProvider()
             val loadMs = (System.nanoTime() - t0) / 1_000_000.0
 
             val imageFile = File(
@@ -95,24 +93,7 @@ class OnnxRuntimeBackend(
         }
     }
 
-    private fun ensureEngine(): TinyOmniEngine {
-        engine?.let { return it }
-        synchronized(this) {
-            engine?.let { return it }
-            require(storage.isVariantReady(variant)) {
-                "Modelo no listo en ${storage.variantDir(variant).absolutePath}: " +
-                    "faltan grafos, pesos o JSON (ver ModelStorage.GRAPH_FILES)"
-            }
-            return TinyOmniEngine(storage.modelsDir, variant, threads).also { engine = it }
-        }
-    }
-
-    override fun close() {
-        synchronized(this) {
-            engine?.close()
-            engine = null
-        }
-    }
+    // No se sobrescribe close(): el motor es compartido y pertenece a TinyOmniApplication.
 
     private fun decodeBitmap(file: File): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -154,7 +135,6 @@ class OnnxRuntimeBackend(
     }
 
     companion object {
-        const val DEFAULT_THREADS = 4
         private const val TAG = "OnnxRuntimeBackend"
     }
 }

@@ -8,10 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.tinyomni.app.data.ModelInstaller
-import com.tinyomni.app.data.ModelStorage
+import com.tinyomni.app.TinyOmniApplication
 import com.tinyomni.app.domain.InferenceMode
-import com.tinyomni.app.inference.OnnxRuntimeBackend
 import com.tinyomni.app.ui.theme.TinyOmniTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,12 +17,10 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels {
         viewModelFactory {
             initializer {
-                val external = getExternalFilesDir(null)
-                    ?: error("getExternalFilesDir(null) devolvió null")
-                val storage = ModelStorage.fromExternalFilesDir(external)
+                val app = this@MainActivity.application as TinyOmniApplication
                 MainViewModel(
-                    backend = OnnxRuntimeBackend(storage),
-                    modelInstaller = ModelInstaller(applicationContext, storage),
+                    backend = app.backend,
+                    modelLifecycle = app.modelRuntime,
                 )
             }
         }
@@ -48,7 +44,7 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     onCancel = { viewModel.cancel() },
-                    onRetryPrepare = { viewModel.prepareModel() },
+                    onRetryPrepare = { viewModel.retryModel() },
                 )
             }
         }

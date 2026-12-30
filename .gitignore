@@ -11,3 +11,5 @@
 /app/src/main/assets/models/
 *.keystore
 *.jks
+/README.md
+/evidencias/
